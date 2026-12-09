@@ -1,0 +1,14 @@
+import type { Database } from "@/lib/supabase/database.types";
+
+type Tables = Database["public"]["Tables"];
+export type Trainer = Tables["trainers"]["Row"];
+export type Client = Tables["clients"]["Row"];
+export type TrainingSession = Tables["training_sessions"]["Row"];
+export type BookingRequest = Tables["booking_requests"]["Row"];
+export type AvailabilityRule = Tables["availability_rules"]["Row"];
+export type BlockedPeriod = Tables["blocked_periods"]["Row"];
+export type SessionStatus = Database["public"]["Enums"]["session_status"];
+export type RequestStatus = Database["public"]["Enums"]["booking_request_status"];
+
+/** Result of a Server Action, shown by <ActionForm>. */
+export type ActionState = { error?: string; ok?: string; data?: Record<string, string> } | null;

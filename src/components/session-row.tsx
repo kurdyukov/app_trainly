@@ -1,0 +1,49 @@
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+import { SessionStatusBadge } from "@/components/status-badge";
+import { fmtDayOfInstant, fmtTimeRange } from "@/lib/time";
+import type { SessionStatus } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+export function SessionRow({
+  href,
+  startsAt,
+  endsAt,
+  tz,
+  title,
+  status,
+  showDay = false,
+  extra,
+}: {
+  href?: string;
+  startsAt: string;
+  endsAt: string;
+  tz: string;
+  title: string;
+  status?: SessionStatus;
+  showDay?: boolean;
+  extra?: React.ReactNode;
+}) {
+  const body = (
+    <>
+      <div className="w-24 shrink-0 tabular-nums">
+        {showDay ? <div className="text-xs text-muted-foreground">{fmtDayOfInstant(startsAt, tz)}</div> : null}
+        <div className="font-medium">{fmtTimeRange(startsAt, endsAt, tz)}</div>
+      </div>
+      <div className={cn("min-w-0 flex-1", status === "cancelled" && "line-through opacity-60")}>
+        <div className="truncate font-medium">{title}</div>
+        {extra ? <div className="text-xs text-muted-foreground">{extra}</div> : null}
+      </div>
+      {status && status !== "confirmed" ? <SessionStatusBadge status={status} /> : null}
+      {href ? <ChevronRight className="size-4 text-muted-foreground" /> : null}
+    </>
+  );
+  const cls = "flex items-center gap-3 rounded-2xl border border-border bg-card p-3 text-sm";
+  return href ? (
+    <Link href={href} className={cn(cls, "hover:bg-muted/50")}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}

@@ -1,0 +1,54 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireClient, requireUser } from "@/lib/auth";
+import { friendlyError, isSlotGone } from "@/lib/errors";
+import { getMessages } from "@/lib/i18n";
+import type { ActionState } from "@/lib/types";
+
+const str = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
+
+// Booking rules (free time, notice, horizon, no double booking) are checked
+// again inside the database function, in one transaction.
+export async function bookSlot(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase, trainer } = await requireClient();
+  const t = getMessages();
+  const { data, error } = await supabase.rpc("request_booking", {
+    p_trainer_id: trainer.id,
+    p_starts_at: str(form, "starts_at"),
+    p_note: str(form, "note") || undefined,
+  });
+  if (error) return { error: isSlotGone(error) ? t.client.slotGone : friendlyError(error) };
+  revalidatePath("/c", "layout");
+  const kind = (data as { type?: string } | null)?.type === "session" ? "booked" : "requested";
+  redirect(`/c?done=${kind}`);
+}
+
+export async function requestMove(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase } = await requireClient();
+  const t = getMessages();
+  const { error } = await supabase.rpc("request_session_change", {
+    p_session_id: str(form, "session_id"),
+    p_new_starts_at: str(form, "starts_at"),
+    p_note: str(form, "note") || undefined,
+  });
+  if (error) return { error: isSlotGone(error) ? t.client.slotGone : friendlyError(error) };
+  revalidatePath("/c", "layout");
+  redirect("/c?done=moved");
+}
+
+export async function withdrawRequest(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase } = await requireClient();
+  const { error } = await supabase.rpc("withdraw_booking_request", { p_request_id: str(form, "id") });
+  if (error) return { error: friendlyError(error) };
+  revalidatePath("/c", "layout");
+  return { ok: getMessages().client.withdrawn };
+}
+
+export async function updateMyName(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("profiles").update({ full_name: str(form, "full_name") }).eq("user_id", user.id);
+  if (error) return { error: friendlyError(error) };
+  return { ok: getMessages().common.saved };
+}
