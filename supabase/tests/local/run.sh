@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Runs the schema tests against a plain local Postgres (16+) with a minimal
+# stand-in for Supabase's auth schema. Usage:
+#   PGHOST=... PGPORT=... PGUSER=postgres ./supabase/tests/local/run.sh
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+psql -q -d postgres -c "drop database if exists trainly_test" -c "create database trainly_test"
+psql -v ON_ERROR_STOP=1 -q -d trainly_test -f "$here/00_supabase_stub.sql" >/dev/null
+psql -v ON_ERROR_STOP=1 -q -d trainly_test -1 -f "$here/../../migrations/20261209230000_prototype_core_schema.sql"
+psql -d trainly_test -At -f "$here/10_booking_rules_test.sql" 2>&1 | grep -E "NOTICE|ERROR|PASSED"
+PGDATABASE=trainly_test bash "$here/20_concurrency_test.sh"
