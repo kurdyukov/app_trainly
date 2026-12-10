@@ -12,3 +12,8 @@ export type RequestStatus = Database["public"]["Enums"]["booking_request_status"
 
 /** Result of a Server Action, shown by <ActionForm>. */
 export type ActionState = { error?: string; ok?: string; data?: Record<string, string> } | null;
+
+export type PackageTemplate = Tables["package_templates"]["Row"];
+export type PackageTransaction = Tables["package_transactions"]["Row"];
+export type MembershipBalance = Database["public"]["Views"]["client_package_balances"]["Row"];
+export type MembershipState = MembershipBalance["state"];

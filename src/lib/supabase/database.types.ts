@@ -328,8 +328,11 @@ export type Database = {
           default_session_minutes: number;
           display_name: string;
           id: string;
+          late_cancel_deducts: boolean;
+          late_cancel_hours: number;
           max_booking_horizon_days: number;
           min_booking_notice_minutes: number;
+          no_show_deducts: boolean;
           phone: string | null;
           request_hold_hours: number;
           slot_interval_minutes: number;
@@ -348,8 +351,11 @@ export type Database = {
           default_session_minutes?: number;
           display_name: string;
           id?: string;
+          late_cancel_deducts?: boolean;
+          late_cancel_hours?: number;
           max_booking_horizon_days?: number;
           min_booking_notice_minutes?: number;
+          no_show_deducts?: boolean;
           phone?: string | null;
           request_hold_hours?: number;
           slot_interval_minutes?: number;
@@ -367,8 +373,11 @@ export type Database = {
           default_session_minutes?: number;
           display_name?: string;
           id?: string;
+          late_cancel_deducts?: boolean;
+          late_cancel_hours?: number;
           max_booking_horizon_days?: number;
           min_booking_notice_minutes?: number;
+          no_show_deducts?: boolean;
           phone?: string | null;
           request_hold_hours?: number;
           slot_interval_minutes?: number;
@@ -387,6 +396,7 @@ export type Database = {
           created_at: string;
           ends_at: string;
           id: string;
+          late_cancellation: boolean;
           location: string | null;
           notes: string | null;
           origin: Database["public"]["Enums"]["session_origin"];
@@ -406,6 +416,7 @@ export type Database = {
           created_at?: string;
           ends_at: string;
           id?: string;
+          late_cancellation?: boolean;
           location?: string | null;
           notes?: string | null;
           origin?: Database["public"]["Enums"]["session_origin"];
@@ -424,6 +435,7 @@ export type Database = {
           created_at?: string;
           ends_at?: string;
           id?: string;
+          late_cancellation?: boolean;
           location?: string | null;
           notes?: string | null;
           origin?: Database["public"]["Enums"]["session_origin"];
@@ -500,13 +512,259 @@ export type Database = {
           },
         ];
       };
+      client_packages: {
+        Row: {
+          cancelled_at: string | null;
+          client_id: string;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          expires_on: string | null;
+          id: string;
+          name: string;
+          note: string | null;
+          price: number | null;
+          purchased_on: string;
+          session_count: number;
+          template_id: string | null;
+          trainer_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancelled_at?: string | null;
+          client_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          expires_on?: string | null;
+          id?: string;
+          name: string;
+          note?: string | null;
+          price?: number | null;
+          purchased_on: string;
+          session_count: number;
+          template_id?: string | null;
+          trainer_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          cancelled_at?: string | null;
+          client_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          expires_on?: string | null;
+          id?: string;
+          name?: string;
+          note?: string | null;
+          price?: number | null;
+          purchased_on?: string;
+          session_count?: number;
+          template_id?: string | null;
+          trainer_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_packages_trainer_id_client_id_fkey";
+            columns: ["trainer_id", "client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["trainer_id", "id"];
+          },
+          {
+            foreignKeyName: "client_packages_trainer_id_template_id_fkey";
+            columns: ["trainer_id", "template_id"];
+            isOneToOne: false;
+            referencedRelation: "package_templates";
+            referencedColumns: ["trainer_id", "id"];
+          },
+          {
+            foreignKeyName: "client_packages_trainer_id_fkey";
+            columns: ["trainer_id"];
+            isOneToOne: false;
+            referencedRelation: "trainers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      package_templates: {
+        Row: {
+          created_at: string;
+          currency: string;
+          id: string;
+          is_active: boolean;
+          name: string;
+          price: number | null;
+          session_count: number;
+          trainer_id: string;
+          updated_at: string;
+          validity_days: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          currency?: string;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          price?: number | null;
+          session_count: number;
+          trainer_id: string;
+          updated_at?: string;
+          validity_days?: number | null;
+        };
+        Update: {
+          created_at?: string;
+          currency?: string;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          price?: number | null;
+          session_count?: number;
+          trainer_id?: string;
+          updated_at?: string;
+          validity_days?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "package_templates_trainer_id_fkey";
+            columns: ["trainer_id"];
+            isOneToOne: false;
+            referencedRelation: "trainers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      package_transactions: {
+        Row: {
+          client_id: string;
+          client_package_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          kind: Database["public"]["Enums"]["package_transaction_kind"];
+          new_expires_on: string | null;
+          note: string | null;
+          previous_expires_on: string | null;
+          session_id: string | null;
+          session_status: Database["public"]["Enums"]["session_status"] | null;
+          sessions_delta: number;
+          trainer_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          client_package_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind: Database["public"]["Enums"]["package_transaction_kind"];
+          new_expires_on?: string | null;
+          note?: string | null;
+          previous_expires_on?: string | null;
+          session_id?: string | null;
+          session_status?: Database["public"]["Enums"]["session_status"] | null;
+          sessions_delta: number;
+          trainer_id: string;
+        };
+        Update: {
+          client_id?: string;
+          client_package_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: Database["public"]["Enums"]["package_transaction_kind"];
+          new_expires_on?: string | null;
+          note?: string | null;
+          previous_expires_on?: string | null;
+          session_id?: string | null;
+          session_status?: Database["public"]["Enums"]["session_status"] | null;
+          sessions_delta?: number;
+          trainer_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "package_transactions_trainer_id_client_id_client_package_id_fkey";
+            columns: ["trainer_id", "client_id", "client_package_id"];
+            isOneToOne: false;
+            referencedRelation: "client_packages";
+            referencedColumns: ["trainer_id", "client_id", "id"];
+          },
+          {
+            foreignKeyName: "package_transactions_trainer_id_session_id_fkey";
+            columns: ["trainer_id", "session_id"];
+            isOneToOne: false;
+            referencedRelation: "training_sessions";
+            referencedColumns: ["trainer_id", "id"];
+          },
+          {
+            foreignKeyName: "package_transactions_trainer_id_fkey";
+            columns: ["trainer_id"];
+            isOneToOne: false;
+            referencedRelation: "trainers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
-      [_ in never]: never;
+      client_package_balances: {
+        Row: {
+          cancelled_at: string | null;
+          client_id: string;
+          created_at: string;
+          currency: string;
+          expires_on: string | null;
+          id: string;
+          name: string;
+          note: string | null;
+          price: number | null;
+          purchased_on: string;
+          session_count: number;
+          sessions_adjusted: number;
+          sessions_left: number;
+          sessions_used: number;
+          state: "active" | "upcoming" | "used_up" | "expired" | "cancelled";
+          template_id: string | null;
+          trainer_id: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_packages_trainer_id_client_id_fkey";
+            columns: ["trainer_id", "client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["trainer_id", "id"];
+          },
+        ];
+      };
     };
     Functions: {
       accept_client_invite: { Args: { p_token: string }; Returns: string };
+      adjust_client_package: {
+        Args: { p_note: string; p_package_id: string; p_sessions: number };
+        Returns: undefined;
+      };
       approve_booking_request: { Args: { p_note?: string; p_request_id: string }; Returns: string };
+      assign_client_package: {
+        Args: {
+          p_client_id: string;
+          p_expires_on?: string;
+          p_note?: string;
+          p_price?: number;
+          p_purchased_on?: string;
+          p_session_count?: number;
+          p_template_id: string;
+        };
+        Returns: string;
+      };
+      cancel_client_package: { Args: { p_note?: string; p_package_id: string }; Returns: undefined };
+      change_client_package_expiry: {
+        Args: { p_expires_on: string | null; p_note?: string; p_package_id: string };
+        Returns: undefined;
+      };
       create_client_invite: {
         Args: { p_client_id: string; p_valid_days?: number };
         Returns: string;
@@ -542,6 +800,10 @@ export type Database = {
         Args: { p_new_starts_at: string; p_note?: string; p_session_id: string };
         Returns: string;
       };
+      set_session_package: {
+        Args: { p_package_id: string | null; p_session_id: string };
+        Returns: undefined;
+      };
       withdraw_booking_request: { Args: { p_request_id: string }; Returns: undefined };
     };
     Enums: {
@@ -551,6 +813,13 @@ export type Database = {
       booking_request_status: "pending" | "approved" | "rejected" | "expired" | "withdrawn";
       cancelled_by: "trainer" | "client";
       client_status: "active" | "inactive";
+      package_transaction_kind:
+        | "purchase"
+        | "session_used"
+        | "session_returned"
+        | "adjustment"
+        | "expiry_change"
+        | "cancellation";
       session_origin: "trainer" | "client_auto_booking" | "request_approval";
       session_status: "confirmed" | "completed" | "cancelled" | "no_show";
     };
@@ -674,6 +943,7 @@ export const Constants = {
       booking_request_status: ["pending", "approved", "rejected", "expired", "withdrawn"],
       cancelled_by: ["trainer", "client"],
       client_status: ["active", "inactive"],
+      package_transaction_kind: ["purchase", "session_used", "session_returned", "adjustment", "expiry_change", "cancellation"],
       session_origin: ["trainer", "client_auto_booking", "request_approval"],
       session_status: ["confirmed", "completed", "cancelled", "no_show"],
     },

@@ -7,6 +7,24 @@ function hoursGen(n: number) {
   return `${n} ${new Intl.PluralRules("ru").select(n) === "one" ? "часа" : "часов"}`;
 }
 
+/** 1 тренировка, 2 тренировки, 5 тренировок */
+function sessionsRu(n: number) {
+  const rule = new Intl.PluralRules("ru").select(n);
+  return `${n} ${rule === "one" ? "тренировка" : rule === "few" ? "тренировки" : "тренировок"}`;
+}
+
+/** 1 день, 2 дня, 5 дней */
+function daysRu(n: number) {
+  const rule = new Intl.PluralRules("ru").select(n);
+  return `${n} ${rule === "one" ? "день" : rule === "few" ? "дня" : "дней"}`;
+}
+
+/** "за 1 час", "за 2 часа", "за 24 часа", "за 5 часов" */
+function hoursAccRu(n: number) {
+  const rule = new Intl.PluralRules("ru").select(n);
+  return `${n} ${rule === "one" ? "час" : rule === "few" ? "часа" : "часов"}`;
+}
+
 export const ru: Messages = {
   app: {
     name: "Trainly",
@@ -83,6 +101,7 @@ export const ru: Messages = {
     schedule: "Расписание",
     book: "Записаться",
     profile: "Профиль",
+    membership: "Абонемент",
   },
   dashboard: {
     greeting: (name: string) => `Здравствуйте, ${name}`,
@@ -126,6 +145,21 @@ export const ru: Messages = {
     cancelReason: "Причина",
     cancelConfirm: "Отменить эту тренировку",
     reopen: "Вернуть в подтверждённые",
+    whoCancelled: "Кто отменил?",
+    cancelledByMe: "Отменил(а) я",
+    cancelledByClient: "Отменил клиент",
+    lateCancellation: "Поздняя отмена",
+    lateHint: (hours: number) => `Менее чем за ${hoursAccRu(hours)} до начала. Списывать ли тренировку, решает ваше правило.`,
+    cancelledLate: "Клиент отменил поздно",
+    cancelledInTime: "Клиент отменил вовремя",
+    cancelledByTrainer: "Отменено вами",
+    membership: "Абонемент",
+    usesMembership: (name: string) => `Списана 1 тренировка: ${name}`,
+    notCovered: "Не покрыто абонементом",
+    notCoveredHint: "В этот день не было действующего абонемента с оставшимися тренировками. Такие тренировки будут учтены в оплатах.",
+    changeMembership: "Списать с другого абонемента",
+    noMembership: "Без абонемента",
+    membershipChanged: "Абонемент изменён",
     updated: "Тренировка обновлена",
     overlap: "Это время пересекается с другой тренировкой или заявкой, ожидающей ответа.",
     pendingChange: (when: string) => `Клиент просит перенести эту тренировку на ${when}.`,
@@ -234,8 +268,86 @@ export const ru: Messages = {
     timeRangeInvalid: "Окончание должно быть позже начала.",
     weekdays: ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"],
     weekdaysShort: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
+    cancellation: "Отмены и неявки",
+    lateCancelHours: "Отмена клиентом считается поздней, если до начала осталось меньше стольких часов",
+    lateCancelDeducts: "Поздняя отмена списывает тренировку с абонемента",
+    noShowDeducts: "Неявка списывает тренировку с абонемента",
+    cancellationHint: "Если тренировку отменяете вы, она никогда не списывается.",
+    memberships: "Абонементы",
+    membershipsLink: "Шаблоны абонементов",
     installTitle: "Добавьте Trainly на экран «Домой»",
     installSteps: "В Safari нажмите кнопку «Поделиться», затем «На экран „Домой“».",
+  },
+  membership: {
+    title: "Абонементы",
+    templates: "Шаблоны",
+    templatesHint: "Пакеты, которые вы продаёте, например 10 тренировок на 90 дней. Назначаются на странице клиента.",
+    noTemplates: "Шаблонов пока нет. Создайте первый ниже.",
+    newTemplate: "Новый шаблон",
+    name: "Название",
+    sessions: "Тренировки",
+    validityDays: "Срок (дней)",
+    validityHint: "Оставьте пустым, если срок не ограничен.",
+    price: "Цена",
+    createTemplate: "Создать шаблон",
+    templateCreated: "Шаблон создан",
+    archive: "В архив",
+    restore: "Вернуть",
+    archived: "В архиве",
+    showArchived: "Шаблоны в архиве",
+    sessionsCount: (n: number) => sessionsRu(n),
+    validFor: (days: number) => `на ${daysRu(days)}`,
+    noExpiry: "без срока",
+    clientMemberships: "Абонементы",
+    noMemberships: "Абонементов пока нет.",
+    assign: "Добавить абонемент",
+    assignTitle: "Новый абонемент",
+    template: "Шаблон",
+    startDate: "Действует с",
+    expiryDate: "Действует до",
+    expiryHint: "Пустые поля берутся из шаблона.",
+    note: "Заметка (видите только вы)",
+    assigned: "Абонемент добавлен",
+    needTemplate: "Сначала создайте шаблон абонемента.",
+    ofTotal: (total: number) => `из ${total} осталось`,
+    used: "Использовано",
+    purchased: "Куплено",
+    adjusted: "Корректировка",
+    until: (date: string) => `до ${date}`,
+    from: (date: string) => `с ${date}`,
+    expiredUnused: (n: number) => `Сгорело неиспользованных: ${sessionsRu(n)}`,
+    history: "История",
+    adjust: "Изменить количество тренировок",
+    adjustHint: "Добавьте (например, 1) или уберите (например, -1) тренировки. Причина сохранится в истории.",
+    adjustSessions: "Тренировки (+/−)",
+    adjustNote: "Причина",
+    adjustSave: "Сохранить",
+    adjustedOk: "Остаток изменён",
+    changeExpiry: "Изменить срок действия",
+    changeExpiryHint: "Пустая дата означает без срока. Прежняя дата сохранится в истории.",
+    expirySaved: "Срок изменён",
+    cancelMembership: "Отменить абонемент",
+    cancelHint: "Для абонемента, добавленного по ошибке. Прошлые тренировки останутся в истории, для новых он не используется.",
+    cancelled: "Абонемент отменён",
+    state: {
+      active: "Действует",
+      upcoming: "Начнётся позже",
+      used_up: "Использован",
+      expired: "Истёк",
+      cancelled: "Отменён",
+    },
+    kind: {
+      purchase: "Покупка",
+      session_used: "Тренировка списана",
+      session_returned: "Тренировка возвращена",
+      adjustment: "Корректировка",
+      expiry_change: "Изменён срок",
+      cancellation: "Отменён",
+    },
+    expiryChange: (from: string, to: string) => `${from} → ${to}`,
+    never: "без срока",
+    clientEmpty: "У вас пока нет абонемента. Тренер добавит его, когда вы его купите.",
+    clientPast: "Прошлые абонементы",
   },
   client: {
     noTrainer: "Вы пока не подключены к тренеру. Откройте ссылку-приглашение от вашего тренера.",
@@ -272,6 +384,17 @@ export const ru: Messages = {
     name: "Ваше имя",
   },
   db: {
+    "A note is required for an adjustment": "Укажите причину корректировки.",
+    "Balance cannot go below zero": "Остаток не может быть меньше нуля.",
+    "Client not found": "Клиент не найден.",
+    "Enter a number of sessions other than zero": "Введите количество тренировок, отличное от нуля.",
+    "Expiry date must not be before the start date": "Дата окончания не может быть раньше даты начала.",
+    "Membership not found": "Абонемент не найден.",
+    "Membership template not found": "Шаблон абонемента не найден.",
+    "Number of sessions must be 1 to 1000": "Количество тренировок должно быть от 1 до 1000.",
+    "This membership has no sessions left": "На этом абонементе не осталось тренировок.",
+    "This membership is cancelled": "Этот абонемент отменён.",
+    "This session does not use a membership": "Эта тренировка не списывается с абонемента.",
     "Client not found or already linked to an account": "Клиент не найден или уже привязан к аккаунту.",
     "Date range must be 0 to 62 days": "Диапазон дат должен быть от 0 до 62 дней.",
     "Invite link is invalid or expired": "Ссылка-приглашение недействительна или устарела. Попросите тренера прислать новую.",

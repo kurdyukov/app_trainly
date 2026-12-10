@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, CalendarPlus, Home, Inbox, Settings, User, Users } from "lucide-react";
+import { CalendarDays, CalendarPlus, Home, Inbox, Settings, Ticket, User, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const ICONS = { home: Home, calendar: CalendarDays, clients: Users, requests: Inbox, settings: Settings, book: CalendarPlus, profile: User };
+const ICONS = { home: Home, calendar: CalendarDays, clients: Users, requests: Inbox, settings: Settings, book: CalendarPlus, profile: User, membership: Ticket };
 
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; badge?: number; exact?: boolean };
 

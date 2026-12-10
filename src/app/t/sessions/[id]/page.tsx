@@ -8,8 +8,9 @@ import { SessionStatusBadge } from "@/components/status-badge";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { ToastOnLoad } from "@/components/toast-on-load";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { setSessionStatus } from "../../actions";
+import { Input, NativeSelect } from "@/components/ui/input";
+import { Field } from "@/components/ui/label";
+import { setSessionMembership, setSessionStatus } from "../../actions";
 
 export default async function SessionPage({ params, searchParams }: PageProps<"/t/sessions/[id]">) {
   const { id } = await params;
@@ -18,12 +19,28 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
   const { t, locale } = await getI18n();
   const tz = trainer.timezone;
 
-  const [{ data: s }, { data: change }] = await Promise.all([
+  const [{ data: s }, { data: change }, { data: ledger }] = await Promise.all([
     supabase.from("training_sessions").select("*, client:clients(id, full_name, phone, email)").eq("id", id).maybeSingle(),
     supabase.from("booking_requests").select("requested_starts_at").eq("session_id", id).eq("status", "pending").maybeSingle(),
+    supabase.from("package_transactions").select("client_package_id, sessions_delta").eq("session_id", id),
   ]);
   if (!s) notFound();
   const past = new Date(s.starts_at) < new Date();
+  const lateNow = new Date() > new Date(new Date(s.starts_at).getTime() - trainer.late_cancel_hours * 3_600_000);
+
+  // Does this session use a membership session (same rule as the database)?
+  const deducts =
+    s.status === "completed" ||
+    (s.status === "no_show" && trainer.no_show_deducts) ||
+    (s.status === "cancelled" && s.cancelled_by === "client" && s.late_cancellation && trainer.late_cancel_deducts);
+  const net = new Map<string, number>();
+  for (const r of ledger ?? []) net.set(r.client_package_id, (net.get(r.client_package_id) ?? 0) + r.sessions_delta);
+  const usedPackageId = [...net].find(([, n]) => n < 0)?.[0] ?? null;
+  const { data: memberships } = deducts
+    ? await supabase.from("client_package_balances").select("*").eq("client_id", s.client_id).order("expires_on")
+    : { data: null };
+  const used = memberships?.find((m) => m.id === usedPackageId) ?? null;
+  const choices = (memberships ?? []).filter((m) => m.state !== "cancelled" && (m.sessions_left > 0 || m.id === usedPackageId));
 
   return (
     <>
@@ -40,6 +57,11 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
         </div>
         {s.location ? <div className="text-sm">📍 {s.location}</div> : null}
         {s.notes ? <div className="rounded-xl bg-muted p-3 text-sm">{s.notes}</div> : null}
+        {s.status === "cancelled" ? (
+          <div className="text-sm text-muted-foreground">
+            {s.cancelled_by === "client" ? (s.late_cancellation ? t.session.cancelledLate : t.session.cancelledInTime) : t.session.cancelledByTrainer}
+          </div>
+        ) : null}
         {s.cancellation_reason ? <div className="text-sm text-muted-foreground">{t.session.cancelReason}: {s.cancellation_reason}</div> : null}
         <div className="text-xs text-muted-foreground">{t.session.origin[s.origin]}</div>
         {s.client ? (
@@ -56,6 +78,37 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
         </Link>
       ) : null}
 
+      {deducts ? (
+        <Section title={t.session.membership}>
+          <Card className="grid gap-3 p-4 text-sm">
+            {used ? (
+              <Link href={`/t/memberships/${used.id}`} className="font-medium text-primary">{t.session.usesMembership(used.name)}</Link>
+            ) : (
+              <div>
+                <div className="font-medium text-amber-700 dark:text-amber-400">{t.session.notCovered}</div>
+                <div className="text-xs text-muted-foreground">{t.session.notCoveredHint}</div>
+              </div>
+            )}
+            {choices.length ? (
+              <ActionForm action={setSessionMembership} className="gap-2">
+                <input type="hidden" name="id" value={s.id} />
+                <Field label={t.session.changeMembership} htmlFor="package_id">
+                  <NativeSelect id="package_id" name="package_id" defaultValue={usedPackageId ?? ""}>
+                    <option value="">{t.session.noMembership}</option>
+                    {choices.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name} · {m.sessions_left} · {t.membership.state[m.state]}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </Field>
+                <SubmitButton size="sm" variant="secondary">{t.common.save}</SubmitButton>
+              </ActionForm>
+            ) : null}
+          </Card>
+        </Section>
+      ) : null}
+
       <Section>
         {s.status === "confirmed" ? (
           <div className="grid gap-3">
@@ -69,6 +122,24 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
               <ActionForm action={setSessionStatus}>
                 <input type="hidden" name="id" value={s.id} />
                 <input type="hidden" name="status" value="cancelled" />
+                <fieldset className="grid gap-2">
+                  <legend className="mb-2 text-sm font-medium">{t.session.whoCancelled}</legend>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="radio" name="cancelled_by" value="trainer" defaultChecked className="size-4 accent-primary" />
+                    {t.session.cancelledByMe}
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="radio" name="cancelled_by" value="client" className="size-4 accent-primary" />
+                    {t.session.cancelledByClient}
+                  </label>
+                  <label className="ml-6 flex items-start gap-2 text-sm">
+                    <input type="checkbox" name="late" defaultChecked={lateNow} className="mt-0.5 size-4 accent-primary" />
+                    <span>
+                      {t.session.lateCancellation}
+                      <span className="block text-xs text-muted-foreground">{t.session.lateHint(trainer.late_cancel_hours)}</span>
+                    </span>
+                  </label>
+                </fieldset>
                 <Input name="reason" placeholder={`${t.session.cancelReason} (${t.common.optional})`} />
                 <SubmitButton variant="destructive">{t.session.cancelConfirm}</SubmitButton>
               </ActionForm>
