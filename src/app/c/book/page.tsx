@@ -1,5 +1,5 @@
 import { requireClient } from "@/lib/auth";
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 import { isValidDate } from "@/lib/time";
 import { PageHeader } from "@/components/page-header";
 import { SlotPicker } from "@/components/slot-picker";
@@ -8,7 +8,7 @@ import { bookSlot } from "../actions";
 
 export default async function BookPage({ searchParams }: PageProps<"/c/book">) {
   const { supabase, trainer } = await requireClient();
-  const t = getMessages();
+  const { t } = await getI18n();
   const sp = await searchParams;
   const date = isValidDate(sp.date as string) ? (sp.date as string) : undefined;
   const at = typeof sp.at === "string" ? sp.at : undefined;

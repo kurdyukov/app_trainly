@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronRight, Plus } from "lucide-react";
 import { requireTrainer } from "@/lib/auth";
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 import { PageHeader, Empty } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { accountState } from "@/lib/client-state";
 
 export default async function ClientsPage({ searchParams }: PageProps<"/t/clients">) {
   const { supabase, trainer } = await requireTrainer();
-  const t = getMessages();
+  const { t } = await getI18n();
   const showInactive = (await searchParams).inactive === "1";
   let query = supabase.from("clients").select("*").eq("trainer_id", trainer.id).order("full_name");
   if (!showInactive) query = query.eq("status", "active");

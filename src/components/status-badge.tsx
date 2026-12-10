@@ -1,5 +1,5 @@
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 import type { RequestStatus, SessionStatus } from "@/lib/types";
 
 const SESSION: Record<SessionStatus, BadgeVariant> = {
@@ -16,10 +16,10 @@ const REQUEST: Record<RequestStatus, BadgeVariant> = {
   withdrawn: "secondary",
 };
 
-export function SessionStatusBadge({ status }: { status: SessionStatus }) {
-  return <Badge variant={SESSION[status]}>{getMessages().session.status[status]}</Badge>;
+export async function SessionStatusBadge({ status }: { status: SessionStatus }) {
+  return <Badge variant={SESSION[status]}>{(await getI18n()).t.session.status[status]}</Badge>;
 }
 
-export function RequestStatusBadge({ status }: { status: RequestStatus }) {
-  return <Badge variant={REQUEST[status]}>{getMessages().requests.status[status]}</Badge>;
+export async function RequestStatusBadge({ status }: { status: RequestStatus }) {
+  return <Badge variant={REQUEST[status]}>{(await getI18n()).t.requests.status[status]}</Badge>;
 }

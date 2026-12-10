@@ -16,7 +16,7 @@ export async function createWorkspace(_: ActionState, form: FormData): Promise<A
     })
     .select("id")
     .single();
-  if (error) return { error: friendlyError(error) };
+  if (error) return { error: await friendlyError(error) };
 
   if (form.get("default_hours") === "on") {
     await supabase.from("availability_rules").insert(

@@ -1,10 +1,10 @@
 import { TZDate } from "@date-fns/tz";
+import { intlLocale, type Locale } from "@/lib/i18n";
 
 // All scheduling is shown in the trainer's timezone (Europe/Prague by default).
 // The database stores absolute instants; these helpers convert for display.
 
 export const DEFAULT_TZ = "Europe/Prague";
-export const APP_LOCALE = "en-GB"; // later: per user (en / ru / cs)
 
 /** "YYYY-MM-DD" of an instant, as seen in the timezone. */
 export function localDate(instant: Date | string, tz: string): string {
@@ -45,35 +45,39 @@ export function isValidDate(s: string | undefined | null): s is string {
   return !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 }
 
-export function fmtTime(instant: Date | string, tz: string): string {
-  return new Intl.DateTimeFormat(APP_LOCALE, {
+// The formatters below take the reader's language: "Mon 15 Dec" in English,
+// "po 15. 12." in Czech, "пн, 15 дек." in Russian. Times are always 24-hour.
+
+export function fmtTime(instant: Date | string, tz: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
     timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23",
   }).format(new Date(instant));
 }
 
-export function fmtTimeRange(start: string, end: string, tz: string): string {
-  return `${fmtTime(start, tz)}–${fmtTime(end, tz)}`;
+export function fmtTimeRange(start: string, end: string, tz: string, locale: Locale): string {
+  return `${fmtTime(start, tz, locale)}–${fmtTime(end, tz, locale)}`;
 }
 
 /** "Mon 15 Dec" for an instant in tz. */
-export function fmtDayOfInstant(instant: Date | string, tz: string): string {
-  return new Intl.DateTimeFormat(APP_LOCALE, {
+export function fmtDayOfInstant(instant: Date | string, tz: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
     timeZone: tz, weekday: "short", day: "numeric", month: "short",
   }).format(new Date(instant));
 }
 
 /** "Mon 15 Dec, 14:00" */
-export function fmtDateTime(instant: Date | string, tz: string): string {
-  return `${fmtDayOfInstant(instant, tz)}, ${fmtTime(instant, tz)}`;
+export function fmtDateTime(instant: Date | string, tz: string, locale: Locale): string {
+  return `${fmtDayOfInstant(instant, tz, locale)}, ${fmtTime(instant, tz, locale)}`;
 }
 
 /** Formats a "YYYY-MM-DD" (calendar date, no timezone). */
 export function fmtDate(
   date: string,
+  locale: Locale,
   opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" },
 ): string {
   const [y, m, d] = date.split("-").map(Number);
-  return new Intl.DateTimeFormat(APP_LOCALE, { ...opts, timeZone: "UTC" }).format(
+  return new Intl.DateTimeFormat(intlLocale(locale), { ...opts, timeZone: "UTC" }).format(
     new Date(Date.UTC(y, m - 1, d)),
   );
 }

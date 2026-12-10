@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { buttonVariants } from "@/components/ui/button";
 import { Logo } from "@/components/logo";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { acceptInvite } from "./actions";
 
 // The link a trainer sends to a client. Works for new and existing accounts.
 export default async function InvitePage({ params }: PageProps<"/invite/[token]">) {
   const { token } = await params;
-  const t = getMessages();
+  const { t } = await getI18n();
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   const here = `/invite/${encodeURIComponent(token)}`;
@@ -37,6 +38,7 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
           </Link>
         </div>
       )}
+      <LanguageSwitcher />
     </main>
   );
 }

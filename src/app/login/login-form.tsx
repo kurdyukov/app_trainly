@@ -4,12 +4,12 @@ import { useState } from "react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
-import { getMessages } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n/client";
 import type { ActionState } from "@/lib/types";
 import { signIn, signUp } from "./actions";
 
 export function LoginForm({ next, initialMode }: { next: string; initialMode: "signin" | "signup" }) {
-  const t = getMessages();
+  const { t } = useI18n();
   const [mode, setMode] = useState(initialMode);
   const [sent, setSent] = useState(false);
   const onDone = (s: ActionState) => setSent(!!s?.data?.checkEmail);

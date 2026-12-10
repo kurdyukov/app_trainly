@@ -1,9 +1,9 @@
 import type { MetadataRoute } from "next";
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 
 // Lets the app be added to the iPhone home screen and open full-screen.
-export default function manifest(): MetadataRoute.Manifest {
-  const t = getMessages();
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const { t } = await getI18n();
   return {
     name: t.app.name,
     short_name: t.app.name,

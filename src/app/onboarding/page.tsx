@@ -1,18 +1,19 @@
 import { redirect } from "next/navigation";
 import { getClientCard, getTrainer, requireUser } from "@/lib/auth";
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
 import { Logo } from "@/components/logo";
 import { SignOutButton } from "@/components/sign-out";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { createWorkspace } from "./actions";
 
 export default async function OnboardingPage() {
   const { user } = await requireUser();
   if (await getTrainer()) redirect("/t");
   if (await getClientCard()) redirect("/c");
-  const t = getMessages();
+  const { t } = await getI18n();
   const name = (user.user_metadata?.full_name as string | undefined) ?? "";
 
   return (
@@ -36,7 +37,8 @@ export default async function OnboardingPage() {
         <SubmitButton size="lg">{t.onboarding.create}</SubmitButton>
       </ActionForm>
       <p className="text-sm text-muted-foreground">{t.onboarding.clientHint}</p>
-      <div className="mt-auto">
+      <div className="mt-auto grid gap-3">
+        <LanguageSwitcher />
         <SignOutButton />
       </div>
     </main>

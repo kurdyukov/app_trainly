@@ -1,11 +1,11 @@
 import { requireClient } from "@/lib/auth";
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 import { BottomNav } from "@/components/bottom-nav";
 
 // Client portal: everything under /c needs an accepted invite.
 export default async function ClientLayout({ children }: LayoutProps<"/c">) {
   await requireClient();
-  const t = getMessages();
+  const { t } = await getI18n();
   return (
     <div className="mx-auto min-h-dvh max-w-xl px-4 pb-28">
       {children}

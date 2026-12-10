@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { requireTrainer } from "@/lib/auth";
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 import {
   addDays, fmtDate, fmtTimeRange, hhmm, isoWeekday, isValidDate, localDate, startOfWeek, toInstant, today,
 } from "@/lib/time";
@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 // Week agenda: one block per day, built for a phone screen.
 export default async function CalendarPage({ searchParams }: PageProps<"/t/calendar">) {
   const { supabase, trainer } = await requireTrainer();
-  const t = getMessages();
+  const { t, locale } = await getI18n();
   const tz = trainer.timezone;
   const sp = await searchParams;
   const now = today(tz);
@@ -55,7 +55,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/t/calen
               <ChevronLeft className="size-5" />
             </Link>
             <span className="flex-1 text-center font-medium text-foreground">
-              {t.calendar.week(fmtDate(days[0], { day: "numeric", month: "short" }), fmtDate(days[6], { day: "numeric", month: "short", year: "numeric" }))}
+              {t.calendar.week(fmtDate(days[0], locale, { day: "numeric", month: "short" }), fmtDate(days[6], locale, { day: "numeric", month: "short", year: "numeric" }))}
             </span>
             {now < weekStart || now > days[6] ? (
               <Link href="/t/calendar" className="rounded-full px-2 py-1 text-xs text-primary hover:bg-muted">{t.calendar.thisWeek}</Link>
@@ -84,7 +84,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/t/calen
             <section key={day} id={day} className={cn(day < now && "opacity-60")}>
               <div className="mb-2 flex items-baseline justify-between">
                 <h2 className={cn("font-semibold", isToday && "text-primary")}>
-                  {fmtDate(day, { weekday: "long", day: "numeric", month: "short" })}
+                  {fmtDate(day, locale, { weekday: "long", day: "numeric", month: "short" })}
                   {isToday ? ` · ${t.common.today}` : ""}
                 </h2>
                 <span className="text-xs text-muted-foreground tabular-nums">
@@ -102,7 +102,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/t/calen
                       <SessionRow key={item.s.id} href={`/t/sessions/${item.s.id}`} startsAt={item.s.starts_at} endsAt={item.s.ends_at} tz={tz} title={item.s.client?.full_name ?? ""} status={item.s.status} extra={item.s.location} />
                     ) : item.kind === "request" ? (
                       <Link key={item.r.id} href="/t/requests" className="flex items-center gap-3 rounded-2xl border border-dashed border-amber-400 bg-amber-50 p-3 text-sm dark:border-amber-700 dark:bg-amber-950/30">
-                        <div className="w-24 shrink-0 font-medium tabular-nums">{fmtTimeRange(item.r.requested_starts_at, item.r.requested_ends_at, tz)}</div>
+                        <div className="w-24 shrink-0 font-medium tabular-nums">{fmtTimeRange(item.r.requested_starts_at, item.r.requested_ends_at, tz, locale)}</div>
                         <div className="min-w-0 flex-1 truncate font-medium">{item.r.client?.full_name}</div>
                         <span className="text-xs font-medium text-amber-800 dark:text-amber-300">
                           {item.r.kind === "change" ? t.calendar.moveRequest : t.calendar.request}
@@ -110,7 +110,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/t/calen
                       </Link>
                     ) : (
                       <div key={item.b.id} className="flex items-center gap-3 rounded-2xl bg-muted p-3 text-sm text-muted-foreground">
-                        <div className="w-24 shrink-0 tabular-nums">{fmtTimeRange(item.b.starts_at, item.b.ends_at, tz)}</div>
+                        <div className="w-24 shrink-0 tabular-nums">{fmtTimeRange(item.b.starts_at, item.b.ends_at, tz, locale)}</div>
                         <div className="flex-1 truncate">{item.b.reason || t.calendar.blocked}</div>
                       </div>
                     ),

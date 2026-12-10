@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Plus } from "lucide-react";
 import { requireTrainer } from "@/lib/auth";
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 import { fmtDateTime } from "@/lib/time";
 import { PageHeader, Section, Empty } from "@/components/page-header";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -18,7 +18,7 @@ import { setClientStatus, updateClientCard } from "../../actions";
 export default async function ClientPage({ params }: PageProps<"/t/clients/[id]">) {
   const { id } = await params;
   const { supabase, trainer } = await requireTrainer();
-  const t = getMessages();
+  const { t, locale } = await getI18n();
   const tz = trainer.timezone;
 
   const [{ data: client }, { data: sessions }] = await Promise.all([
@@ -45,7 +45,7 @@ export default async function ClientPage({ params }: PageProps<"/t/clients/[id]"
             <>
               <p className="text-sm text-muted-foreground">{t.clients.invite.explain}</p>
               {state === "invited" && client.invite_expires_at ? (
-                <p className="text-xs text-muted-foreground">{t.clients.invite.expires(fmtDateTime(client.invite_expires_at, tz))}</p>
+                <p className="text-xs text-muted-foreground">{t.clients.invite.expires(fmtDateTime(client.invite_expires_at, tz, locale))}</p>
               ) : null}
               <InviteLink clientId={client.id} trainerName={trainer.display_name} hasLink={state === "invited"} />
             </>

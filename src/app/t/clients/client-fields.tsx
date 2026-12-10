@@ -1,10 +1,10 @@
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 import type { Client } from "@/lib/types";
 
-export function ClientFields({ client }: { client?: Client }) {
-  const t = getMessages();
+export async function ClientFields({ client }: { client?: Client }) {
+  const { t } = await getI18n();
   return (
     <>
       <Field label={t.clients.fullName} htmlFor="full_name">

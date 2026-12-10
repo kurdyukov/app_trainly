@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireTrainer } from "@/lib/auth";
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 import { fmtDateTime, fmtTimeRange, fmtDayOfInstant, localDate } from "@/lib/time";
 import { PageHeader, Section } from "@/components/page-header";
 import { SessionStatusBadge } from "@/components/status-badge";
@@ -15,7 +15,7 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
   const { id } = await params;
   const sp = await searchParams;
   const { supabase, trainer } = await requireTrainer();
-  const t = getMessages();
+  const { t, locale } = await getI18n();
   const tz = trainer.timezone;
 
   const [{ data: s }, { data: change }] = await Promise.all([
@@ -33,8 +33,8 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
       <Card className="mb-6 grid gap-3 p-4">
         <div className="flex items-center justify-between">
           <div>
-            <div className="text-sm text-muted-foreground">{fmtDayOfInstant(s.starts_at, tz)}</div>
-            <div className="text-2xl font-semibold tabular-nums">{fmtTimeRange(s.starts_at, s.ends_at, tz)}</div>
+            <div className="text-sm text-muted-foreground">{fmtDayOfInstant(s.starts_at, tz, locale)}</div>
+            <div className="text-2xl font-semibold tabular-nums">{fmtTimeRange(s.starts_at, s.ends_at, tz, locale)}</div>
           </div>
           <SessionStatusBadge status={s.status} />
         </div>
@@ -52,7 +52,7 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
 
       {change ? (
         <Link href="/t/requests" className="mb-6 block rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950/30">
-          {t.session.pendingChange(fmtDateTime(change.requested_starts_at, tz))}
+          {t.session.pendingChange(fmtDateTime(change.requested_starts_at, tz, locale))}
         </Link>
       ) : null}
 

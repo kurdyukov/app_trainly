@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 import { addDays, fmtDate, fmtTime, localDate, today } from "@/lib/time";
 import type { Trainer } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -28,7 +28,7 @@ export async function SlotPicker({
   at?: string;
   rescheduleSessionId?: string;
 }) {
-  const t = getMessages();
+  const { t, locale } = await getI18n();
   const tz = trainer.timezone;
   const first = today(tz);
   const last = addDays(first, trainer.max_booking_horizon_days);
@@ -81,7 +81,7 @@ export async function SlotPicker({
                   !has && !active && "opacity-40",
                 )}
               >
-                <span>{fmtDate(d, { weekday: "short" })}</span>
+                <span>{fmtDate(d, locale, { weekday: "short" })}</span>
                 <span className="text-lg font-semibold tabular-nums">{Number(d.slice(8))}</span>
                 <span className={cn("size-1.5 rounded-full", has ? (active ? "bg-primary-foreground" : "bg-primary") : "bg-transparent")} />
               </Link>
@@ -92,7 +92,7 @@ export async function SlotPicker({
 
       <div>
         <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          {t.client.pickTime} · {fmtDate(day, { weekday: "long", day: "numeric", month: "long" })}
+          {t.client.pickTime} · {fmtDate(day, locale, { weekday: "long", day: "numeric", month: "long" })}
         </h2>
         {times.length ? (
           <div className="grid grid-cols-4 gap-2">
@@ -106,7 +106,7 @@ export async function SlotPicker({
                   at === s ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary",
                 )}
               >
-                {fmtTime(s, tz)}
+                {fmtTime(s, tz, locale)}
               </Link>
             ))}
           </div>

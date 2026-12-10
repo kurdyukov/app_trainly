@@ -1,10 +1,11 @@
 import { Trash2 } from "lucide-react";
 import { requireTrainer } from "@/lib/auth";
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 import { addDays, fmtDateTime, hhmm, today, toInstant } from "@/lib/time";
 import { PageHeader, Section } from "@/components/page-header";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { SignOutButton } from "@/components/sign-out";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { Card } from "@/components/ui/card";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
@@ -14,7 +15,7 @@ import {
 
 export default async function SettingsPage() {
   const { supabase, trainer } = await requireTrainer();
-  const t = getMessages();
+  const { t, locale } = await getI18n();
   const s = t.settings;
   const tz = trainer.timezone;
 
@@ -97,7 +98,7 @@ export default async function SettingsPage() {
             {blocked.map((b) => (
               <div key={b.id} className="flex items-center gap-3 p-3 text-sm">
                 <div className="flex-1">
-                  <div className="font-medium">{fmtDateTime(b.starts_at, tz)} – {fmtDateTime(b.ends_at, tz)}</div>
+                  <div className="font-medium">{fmtDateTime(b.starts_at, tz, locale)} – {fmtDateTime(b.ends_at, tz, locale)}</div>
                   {b.reason ? <div className="text-xs text-muted-foreground">{b.reason}</div> : null}
                 </div>
                 <ActionForm action={deleteTimeOff} className="block">
@@ -133,6 +134,11 @@ export default async function SettingsPage() {
             <SubmitButton>{t.common.save}</SubmitButton>
           </ActionForm>
         </Card>
+      </Section>
+
+      <Section title={t.language.title}>
+        <LanguageSwitcher />
+        <p className="mt-2 text-xs text-muted-foreground">{t.language.hint}</p>
       </Section>
 
       <Section title={s.installTitle}>

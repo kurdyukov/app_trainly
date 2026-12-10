@@ -1,9 +1,9 @@
 import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 
-export function SignOutButton() {
-  const t = getMessages();
+export async function SignOutButton() {
+  const { t } = await getI18n();
   return (
     <form action="/auth/signout" method="post">
       <Button variant="outline" className="w-full" type="submit">

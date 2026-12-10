@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
+import { getI18n } from "@/lib/i18n/server";
 
-export function PageHeader({
+export async function PageHeader({
   title,
   backHref,
   action,
@@ -12,11 +13,12 @@ export function PageHeader({
   action?: React.ReactNode;
   subtitle?: React.ReactNode;
 }) {
+  const { t } = await getI18n();
   return (
     <header className="pt-safe sticky top-0 z-10 -mx-4 mb-4 border-b border-border/60 bg-background/85 px-4 pb-3 backdrop-blur">
       <div className="flex min-h-10 items-center gap-2">
         {backHref ? (
-          <Link href={backHref} className="-ml-2 rounded-full p-2 hover:bg-muted" aria-label="Back">
+          <Link href={backHref} className="-ml-2 rounded-full p-2 hover:bg-muted" aria-label={t.common.back}>
             <ChevronLeft className="size-5" />
           </Link>
         ) : null}

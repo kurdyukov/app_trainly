@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireTrainer } from "@/lib/auth";
 import { friendlyError } from "@/lib/errors";
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 import { siteOrigin } from "@/lib/origin";
 import { toInstant } from "@/lib/time";
 import type { ActionState, SessionStatus } from "@/lib/types";
@@ -24,7 +24,7 @@ function refresh() {
 
 export async function createSession(_: ActionState, form: FormData): Promise<ActionState> {
   const { supabase, trainer } = await requireTrainer();
-  const t = getMessages();
+  const { t } = await getI18n();
   const start = toInstant(str(form, "date"), str(form, "time"), trainer.timezone);
   const minutes = int(form, "minutes") || trainer.default_session_minutes;
   const { data, error } = await supabase
@@ -39,14 +39,14 @@ export async function createSession(_: ActionState, form: FormData): Promise<Act
     })
     .select("id")
     .single();
-  if (error) return { error: friendlyError(error) };
+  if (error) return { error: await friendlyError(error) };
   refresh();
   redirect(`/t/sessions/${data.id}?ok=${encodeURIComponent(t.session.created)}`);
 }
 
 export async function setSessionStatus(_: ActionState, form: FormData): Promise<ActionState> {
   const { supabase } = await requireTrainer();
-  const t = getMessages();
+  const { t } = await getI18n();
   const status = str(form, "status") as SessionStatus;
   const { error } = await supabase
     .from("training_sessions")
@@ -55,7 +55,7 @@ export async function setSessionStatus(_: ActionState, form: FormData): Promise<
       cancellation_reason: status === "cancelled" ? optional(form, "reason") : null,
     })
     .eq("id", str(form, "id"));
-  if (error) return { error: friendlyError(error) };
+  if (error) return { error: await friendlyError(error) };
   refresh();
   return { ok: t.session.updated };
 }
@@ -70,9 +70,9 @@ function clientFields(form: FormData) {
   };
 }
 
-function clientError(error: { code: string } & Parameters<typeof friendlyError>[0]) {
-  const t = getMessages();
-  return error?.code === "23505" ? t.clients.emailTaken : friendlyError(error);
+async function clientError(error: { code: string } & Parameters<typeof friendlyError>[0]) {
+  const { t } = await getI18n();
+  return error?.code === "23505" ? t.clients.emailTaken : await friendlyError(error);
 }
 
 export async function createClientCard(_: ActionState, form: FormData): Promise<ActionState> {
@@ -82,7 +82,7 @@ export async function createClientCard(_: ActionState, form: FormData): Promise<
     .insert({ trainer_id: trainer.id, ...clientFields(form) })
     .select("id")
     .single();
-  if (error) return { error: clientError(error) };
+  if (error) return { error: await clientError(error) };
   refresh();
   redirect(`/t/clients/${data.id}`);
 }
@@ -90,9 +90,9 @@ export async function createClientCard(_: ActionState, form: FormData): Promise<
 export async function updateClientCard(_: ActionState, form: FormData): Promise<ActionState> {
   const { supabase } = await requireTrainer();
   const { error } = await supabase.from("clients").update(clientFields(form)).eq("id", str(form, "id"));
-  if (error) return { error: clientError(error) };
+  if (error) return { error: await clientError(error) };
   refresh();
-  return { ok: getMessages().common.saved };
+  return { ok: (await getI18n()).t.common.saved };
 }
 
 export async function setClientStatus(_: ActionState, form: FormData): Promise<ActionState> {
@@ -102,15 +102,15 @@ export async function setClientStatus(_: ActionState, form: FormData): Promise<A
     .from("clients")
     .update({ status: active ? "active" : "inactive", deactivated_at: active ? null : new Date().toISOString() })
     .eq("id", str(form, "id"));
-  if (error) return { error: friendlyError(error) };
+  if (error) return { error: await friendlyError(error) };
   refresh();
-  return { ok: getMessages().common.saved };
+  return { ok: (await getI18n()).t.common.saved };
 }
 
 export async function createInvite(_: ActionState, form: FormData): Promise<ActionState> {
   const { supabase } = await requireTrainer();
   const { data, error } = await supabase.rpc("create_client_invite", { p_client_id: str(form, "id") });
-  if (error) return { error: friendlyError(error) };
+  if (error) return { error: await friendlyError(error) };
   refresh();
   return { data: { link: `${await siteOrigin()}/invite/${data}` } };
 }
@@ -119,13 +119,13 @@ export async function createInvite(_: ActionState, form: FormData): Promise<Acti
 
 export async function decideRequest(_: ActionState, form: FormData): Promise<ActionState> {
   const { supabase } = await requireTrainer();
-  const t = getMessages();
+  const { t } = await getI18n();
   const args = { p_request_id: str(form, "id"), p_note: optional(form, "note") ?? undefined };
   const approve = str(form, "decision") === "approve";
   const { error } = approve
     ? await supabase.rpc("approve_booking_request", args)
     : await supabase.rpc("reject_booking_request", args);
-  if (error) return { error: friendlyError(error) };
+  if (error) return { error: await friendlyError(error) };
   refresh();
   return { ok: approve ? t.requests.approved : t.requests.rejected };
 }
@@ -142,9 +142,9 @@ export async function updateProfile(_: ActionState, form: FormData): Promise<Act
       phone: optional(form, "phone"),
     })
     .eq("id", trainer.id);
-  if (error) return { error: friendlyError(error) };
+  if (error) return { error: await friendlyError(error) };
   refresh();
-  return { ok: getMessages().common.saved };
+  return { ok: (await getI18n()).t.common.saved };
 }
 
 export async function updateBookingRules(_: ActionState, form: FormData): Promise<ActionState> {
@@ -161,21 +161,21 @@ export async function updateBookingRules(_: ActionState, form: FormData): Promis
       request_hold_hours: int(form, "request_hold_hours"),
     })
     .eq("id", trainer.id);
-  if (error) return { error: error.code === "23514" ? getMessages().common.somethingWrong : friendlyError(error) };
+  if (error) return { error: error.code === "23514" ? (await getI18n()).t.common.somethingWrong : await friendlyError(error) };
   refresh();
-  return { ok: getMessages().common.saved };
+  return { ok: (await getI18n()).t.common.saved };
 }
 
 export async function addHours(_: ActionState, form: FormData): Promise<ActionState> {
   const { supabase, trainer } = await requireTrainer();
-  const t = getMessages();
+  const { t } = await getI18n();
   const start = str(form, "start_time");
   const end = str(form, "end_time");
   if (!start || !end || start >= end) return { error: t.settings.timeRangeInvalid };
   const { error } = await supabase
     .from("availability_rules")
     .insert({ trainer_id: trainer.id, weekday: int(form, "weekday"), start_time: start, end_time: end });
-  if (error) return { error: friendlyError(error) };
+  if (error) return { error: await friendlyError(error) };
   refresh();
   return { ok: t.common.saved };
 }
@@ -183,14 +183,14 @@ export async function addHours(_: ActionState, form: FormData): Promise<ActionSt
 export async function deleteHours(_: ActionState, form: FormData): Promise<ActionState> {
   const { supabase } = await requireTrainer();
   const { error } = await supabase.from("availability_rules").delete().eq("id", str(form, "id"));
-  if (error) return { error: friendlyError(error) };
+  if (error) return { error: await friendlyError(error) };
   refresh();
   return null;
 }
 
 export async function addTimeOff(_: ActionState, form: FormData): Promise<ActionState> {
   const { supabase, trainer } = await requireTrainer();
-  const t = getMessages();
+  const { t } = await getI18n();
   const tz = trainer.timezone;
   const startDate = str(form, "start_date");
   const endDate = str(form, "end_date") || startDate;
@@ -205,7 +205,7 @@ export async function addTimeOff(_: ActionState, form: FormData): Promise<Action
     ends_at: (endTime ? end : new Date(end.getTime() + 60_000)).toISOString(),
     reason: optional(form, "reason"),
   });
-  if (error) return { error: friendlyError(error) };
+  if (error) return { error: await friendlyError(error) };
   refresh();
   return { ok: t.common.saved };
 }
@@ -213,7 +213,7 @@ export async function addTimeOff(_: ActionState, form: FormData): Promise<Action
 export async function deleteTimeOff(_: ActionState, form: FormData): Promise<ActionState> {
   const { supabase } = await requireTrainer();
   const { error } = await supabase.from("blocked_periods").delete().eq("id", str(form, "id"));
-  if (error) return { error: friendlyError(error) };
+  if (error) return { error: await friendlyError(error) };
   refresh();
   return null;
 }
