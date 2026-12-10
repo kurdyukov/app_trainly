@@ -13,6 +13,7 @@ import { Card } from "@/components/ui/card";
 import { ClientFields } from "../client-fields";
 import { accountState } from "@/lib/client-state";
 import { InviteLink } from "./invite-link";
+import { MembershipCard, sortMemberships } from "@/components/membership-card";
 import { setClientStatus, updateClientCard } from "../../actions";
 
 export default async function ClientPage({ params }: PageProps<"/t/clients/[id]">) {
@@ -21,14 +22,18 @@ export default async function ClientPage({ params }: PageProps<"/t/clients/[id]"
   const { t, locale } = await getI18n();
   const tz = trainer.timezone;
 
-  const [{ data: client }, { data: sessions }] = await Promise.all([
+  const [{ data: client }, { data: sessions }, { data: memberships }] = await Promise.all([
     supabase.from("clients").select("*").eq("id", id).maybeSingle(),
     supabase.from("training_sessions").select("*").eq("client_id", id).eq("status", "confirmed")
       .gte("starts_at", new Date().toISOString()).order("starts_at").limit(10),
+    supabase.from("client_package_balances").select("*").eq("client_id", id),
   ]);
   if (!client) notFound();
   const state = accountState(client);
   const active = client.status === "active";
+  const sorted = sortMemberships(memberships ?? []);
+  const current = sorted.filter((m) => m.state === "active" || m.state === "upcoming");
+  const past = sorted.filter((m) => !(m.state === "active" || m.state === "upcoming"));
 
   return (
     <>
@@ -66,6 +71,27 @@ export default async function ClientPage({ params }: PageProps<"/t/clients/[id]"
         ) : (
           <Empty>{t.clients.noUpcoming}</Empty>
         )}
+      </Section>
+
+      <Section
+        title={t.membership.clientMemberships}
+        action={<Link href={`/t/clients/${client.id}/memberships/new`} className={buttonVariants({ size: "sm", variant: "ghost" })}><Plus /> {t.membership.assign}</Link>}
+      >
+        {current.length ? (
+          <div className="grid gap-2">
+            {current.map((m) => <MembershipCard key={m.id} m={m} href={`/t/memberships/${m.id}`} />)}
+          </div>
+        ) : (
+          <Empty>{t.membership.noMemberships}</Empty>
+        )}
+        {past.length ? (
+          <details className="mt-2">
+            <summary className="cursor-pointer py-2 text-sm font-medium text-primary">{t.membership.clientPast} ({past.length})</summary>
+            <div className="grid gap-2">
+              {past.map((m) => <MembershipCard key={m.id} m={m} href={`/t/memberships/${m.id}`} />)}
+            </div>
+          </details>
+        ) : null}
       </Section>
 
       <Section title={t.common.edit}>

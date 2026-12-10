@@ -48,11 +48,15 @@ export async function setSessionStatus(_: ActionState, form: FormData): Promise<
   const { supabase } = await requireTrainer();
   const { t } = await getI18n();
   const status = str(form, "status") as SessionStatus;
+  const cancelled = status === "cancelled";
+  const byClient = cancelled && str(form, "cancelled_by") === "client";
   const { error } = await supabase
     .from("training_sessions")
     .update({
       status,
-      cancellation_reason: status === "cancelled" ? optional(form, "reason") : null,
+      cancellation_reason: cancelled ? optional(form, "reason") : null,
+      cancelled_by: cancelled ? (byClient ? "client" : "trainer") : null,
+      late_cancellation: byClient && form.get("late") === "on",
     })
     .eq("id", str(form, "id"));
   if (error) return { error: await friendlyError(error) };
@@ -216,4 +220,139 @@ export async function deleteTimeOff(_: ActionState, form: FormData): Promise<Act
   if (error) return { error: await friendlyError(error) };
   refresh();
   return null;
+}
+
+export async function updateCancellationRules(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase, trainer } = await requireTrainer();
+  const { error } = await supabase
+    .from("trainers")
+    .update({
+      late_cancel_hours: int(form, "late_cancel_hours"),
+      late_cancel_deducts: form.get("late_cancel_deducts") === "on",
+      no_show_deducts: form.get("no_show_deducts") === "on",
+    })
+    .eq("id", trainer.id);
+  if (error) return { error: error.code === "23514" ? (await getI18n()).t.common.somethingWrong : await friendlyError(error) };
+  refresh();
+  return { ok: (await getI18n()).t.common.saved };
+}
+
+// ------------------------------------------------------------- memberships
+
+/** "2 500" or "2500,50" typed by the trainer, as a number; empty = null. */
+function money(form: FormData, key: string): number | null {
+  const raw = str(form, key).replace(/\s/g, "").replace(",", ".");
+  if (!raw) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
+}
+
+const optionalInt = (form: FormData, key: string) => (str(form, key) ? int(form, key) : null);
+
+export async function createTemplate(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase, trainer } = await requireTrainer();
+  const { t } = await getI18n();
+  const { error } = await supabase.from("package_templates").insert({
+    trainer_id: trainer.id,
+    name: str(form, "name"),
+    session_count: int(form, "session_count"),
+    validity_days: optionalInt(form, "validity_days"),
+    price: money(form, "price"),
+    currency: trainer.currency,
+  });
+  if (error) return { error: error.code === "23514" ? t.common.somethingWrong : await friendlyError(error) };
+  refresh();
+  return { ok: t.membership.templateCreated };
+}
+
+export async function updateTemplate(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase } = await requireTrainer();
+  const { t } = await getI18n();
+  const { error } = await supabase
+    .from("package_templates")
+    .update({
+      name: str(form, "name"),
+      session_count: int(form, "session_count"),
+      validity_days: optionalInt(form, "validity_days"),
+      price: money(form, "price"),
+    })
+    .eq("id", str(form, "id"));
+  if (error) return { error: error.code === "23514" ? t.common.somethingWrong : await friendlyError(error) };
+  refresh();
+  return { ok: t.common.saved };
+}
+
+export async function setTemplateActive(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase } = await requireTrainer();
+  const { error } = await supabase
+    .from("package_templates")
+    .update({ is_active: str(form, "active") === "true" })
+    .eq("id", str(form, "id"));
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  return { ok: (await getI18n()).t.common.saved };
+}
+
+export async function assignMembership(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase } = await requireTrainer();
+  const { t } = await getI18n();
+  const clientId = str(form, "client_id");
+  const { data, error } = await supabase.rpc("assign_client_package", {
+    p_client_id: clientId,
+    p_template_id: str(form, "template_id"),
+    p_purchased_on: optional(form, "purchased_on") ?? undefined,
+    p_session_count: optionalInt(form, "session_count") ?? undefined,
+    p_expires_on: optional(form, "expires_on") ?? undefined,
+    p_price: money(form, "price") ?? undefined,
+    p_note: optional(form, "note") ?? undefined,
+  });
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  redirect(`/t/memberships/${data}?ok=${encodeURIComponent(t.membership.assigned)}`);
+}
+
+export async function adjustMembership(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase } = await requireTrainer();
+  const { error } = await supabase.rpc("adjust_client_package", {
+    p_package_id: str(form, "id"),
+    p_sessions: int(form, "sessions") || 0,
+    p_note: str(form, "note"),
+  });
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  return { ok: (await getI18n()).t.membership.adjustedOk };
+}
+
+export async function changeMembershipExpiry(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase } = await requireTrainer();
+  const { error } = await supabase.rpc("change_client_package_expiry", {
+    p_package_id: str(form, "id"),
+    p_expires_on: optional(form, "expires_on"),
+    p_note: optional(form, "note") ?? undefined,
+  });
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  return { ok: (await getI18n()).t.membership.expirySaved };
+}
+
+export async function cancelMembership(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase } = await requireTrainer();
+  const { error } = await supabase.rpc("cancel_client_package", {
+    p_package_id: str(form, "id"),
+    p_note: optional(form, "note") ?? undefined,
+  });
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  return { ok: (await getI18n()).t.membership.cancelled };
+}
+
+export async function setSessionMembership(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase } = await requireTrainer();
+  const { error } = await supabase.rpc("set_session_package", {
+    p_session_id: str(form, "id"),
+    p_package_id: optional(form, "package_id"),
+  });
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  return { ok: (await getI18n()).t.session.membershipChanged };
 }

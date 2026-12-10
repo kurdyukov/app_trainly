@@ -13,6 +13,7 @@ export default async function ClientLayout({ children }: LayoutProps<"/c">) {
         items={[
           { href: "/c", label: t.nav.schedule, icon: "home", exact: true },
           { href: "/c/book", label: t.nav.book, icon: "book" },
+          { href: "/c/membership", label: t.nav.membership, icon: "membership" },
           { href: "/c/profile", label: t.nav.profile, icon: "profile" },
         ]}
       />

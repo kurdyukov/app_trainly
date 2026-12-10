@@ -93,17 +93,81 @@ Logged-out visitors get nothing.
 
 Cancelling a session is a normal update (`status = 'cancelled'`); any pending change request for it is closed automatically.
 
-## How memberships and payments will attach
+## Memberships and session balances
 
-- `package_templates` and `client_packages` reference `trainers` and `clients` with the same `(trainer_id, id)` keys.
-- `package_transactions` (session balance ledger) records +N on purchase and -1 when a `training_sessions` row becomes `completed` (or a late cancellation by policy), referencing the session.
-- `financial_transactions` and `payments` (money ledger) are separate and also reference sessions and packages. Balances are sums over the ledgers, never stored totals.
-- The 20-active-clients limit for the subscription can be a check on `clients.status = 'active'` per trainer.
+Migration: [`supabase/migrations/20261210010000_memberships.sql`](../supabase/migrations/20261210010000_memberships.sql)
 
-No change to the tables above is expected for that.
+### Rules (agreed defaults)
+
+| Topic | Rule |
+|---|---|
+| Booking | Never deducts. |
+| Completed session | Deducts one session. |
+| No-show | Deducts one session if `trainers.no_show_deducts` (default yes). |
+| Cancellation by the client | Late if less than `trainers.late_cancel_hours` (default **24**) before the start. A late one deducts if `trainers.late_cancel_deducts` (default yes). The trainer records who cancelled and whether it was late; the app pre-ticks "late" from the window. |
+| Cancellation by the trainer | Never deducts. |
+| Which membership | Among memberships valid on the session's day (start date to expiry, not cancelled, sessions left), the one that **expires first**. The trainer can pick another one, or none, per session. |
+| Nothing covers it | Nothing is deducted and the session shows as "not covered". Balances never go below zero. The payments step will charge for these. |
+| Expiry | Unused sessions expire with the membership (shown as "expired unused", no ledger row needed). The trainer can change the expiry date; old and new date are kept in the ledger. |
+| Corrections | Setting a session back from done to confirmed returns its session. Manual adjustments need a reason. Nothing in the ledger is ever edited or deleted. |
+
+### Tables
+
+```mermaid
+erDiagram
+  trainers ||--o{ package_templates : ""
+  clients ||--o{ client_packages : ""
+  package_templates |o--o{ client_packages : "copied at sale"
+  client_packages ||--o{ package_transactions : "ledger"
+  training_sessions |o--o{ package_transactions : "session used / returned"
+```
+
+| Table | One row is | Key columns |
+|---|---|---|
+| `package_templates` | A membership the trainer sells | `name`, `session_count`, `validity_days` (empty = never expires), `price`, `currency`, `is_active`. Archived, never deleted. |
+| `client_packages` | A membership sold to one client | `client_id`, `template_id`, a copy of `name`, `session_count`, `price`, `currency`; `purchased_on` (valid from), `expires_on` (last valid day, empty = never), `note`, `cancelled_at`, `created_by` |
+| `package_transactions` | One change to a membership (append-only ledger) | `kind`, `sessions_delta`, `session_id`, `session_status` (snapshot), `previous_expires_on` / `new_expires_on`, `note`, `created_by`, `created_at` |
+
+Ledger kinds:
+
+| `kind` | Sessions | When |
+|---|---|---|
+| `purchase` | +N | Membership sold |
+| `session_used` | −1 | A session starts to count (done, no-show, late cancellation) |
+| `session_returned` | +1 | It stops counting, moves to another membership or another client |
+| `adjustment` | ±N, reason required | Manual correction by the trainer |
+| `expiry_change` | 0 | Expiry date changed; keeps old and new date |
+| `cancellation` | 0 | Membership cancelled (e.g. sold by mistake) |
+
+The view **`client_package_balances`** adds, per membership: `sessions_used`, `sessions_adjusted`, `sessions_left` (= sum of the ledger) and `state`: `active`, `upcoming` (starts later), `used_up`, `expired`, `cancelled`. Nothing is stored as a running total.
+
+**How deductions happen.** A database trigger on `training_sessions` watches status, who cancelled, the late flag and the client. Whatever path changes a session (the app, a function, a future import), the ledger follows. A per-client lock makes two simultaneous changes queue, so the last session can't be used twice.
+
+**Keys.** As elsewhere, children reference parents with `(trainer_id, …)` composite keys; the ledger references `(trainer_id, client_id, client_package_id)`, so a ledger row can't point at another client's membership.
+
+### Who sees what
+
+| Table | Trainer | Client |
+|---|---|---|
+| `package_templates` | read, create, edit (no delete) | none |
+| `client_packages`, `package_transactions`, `client_package_balances` | read; change only through the functions below | read own only |
+
+### Functions
+
+| Function | Who | What it does |
+|---|---|---|
+| `assign_client_package(client, template, start?, sessions?, expires?, price?, note?)` | trainer | Sells a membership; empty values come from the template. Writes the `purchase` row. |
+| `adjust_client_package(membership, ±sessions, reason)` | trainer | Manual adjustment; can't go below zero |
+| `change_client_package_expiry(membership, date or null, note?)` | trainer | Extend or shorten; logged |
+| `cancel_client_package(membership, note?)` | trainer | Stops using it for new sessions; history stays |
+| `set_session_package(session, membership or null)` | trainer | Use a different membership (or none) for one session |
+
+### Ready for payments
+
+`client_packages` keeps the price and currency of the sale. The money ledger (next step) will reference `client_packages.id` for "membership purchased" charges and `training_sessions.id` for sessions that are not covered. Payment status of a membership will be derived from that ledger, so it is not a column here.
 
 ## Not in the prototype yet
 
-- Client cancellation and late-cancellation rules (the spec leaves these open). Today only the trainer cancels.
+- Clients cancelling in the app. Today the trainer records the cancellation and who made it.
 - A scheduled job to mark expired requests in the background (they are already expired on the next booking; the app can also call `expire_my_stale_requests()`).
 - Notifications.

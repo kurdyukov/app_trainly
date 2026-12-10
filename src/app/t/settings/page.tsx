@@ -1,4 +1,5 @@
-import { Trash2 } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, Trash2 } from "lucide-react";
 import { requireTrainer } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import { addDays, fmtDateTime, hhmm, today, toInstant } from "@/lib/time";
@@ -10,7 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
 import {
-  addHours, addTimeOff, deleteHours, deleteTimeOff, updateBookingRules, updateProfile,
+  addHours, addTimeOff, deleteHours, deleteTimeOff, updateBookingRules, updateCancellationRules, updateProfile,
 } from "../actions";
 
 export default async function SettingsPage() {
@@ -46,6 +47,31 @@ export default async function SettingsPage() {
               <NumberField label={s.noticeHours} name="notice_hours" value={trainer.min_booking_notice_minutes / 60} min={0} max={336} step={0.5} />
               <NumberField label={s.horizonDays} name="max_booking_horizon_days" value={trainer.max_booking_horizon_days} min={1} max={365} />
             </div>
+            <SubmitButton>{t.common.save}</SubmitButton>
+          </ActionForm>
+        </Card>
+      </Section>
+
+      <Section title={s.memberships}>
+        <Link href="/t/memberships" className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 text-sm font-medium hover:bg-muted/50">
+          <span className="flex-1">{s.membershipsLink}</span>
+          <ChevronRight className="size-4 text-muted-foreground" />
+        </Link>
+      </Section>
+
+      <Section title={s.cancellation}>
+        <Card className="p-4">
+          <ActionForm action={updateCancellationRules}>
+            <NumberField label={s.lateCancelHours} name="late_cancel_hours" value={trainer.late_cancel_hours} min={0} max={168} />
+            <label className="flex items-center gap-3 text-sm">
+              <input type="checkbox" name="late_cancel_deducts" defaultChecked={trainer.late_cancel_deducts} className="size-5 accent-primary" />
+              {s.lateCancelDeducts}
+            </label>
+            <label className="flex items-center gap-3 text-sm">
+              <input type="checkbox" name="no_show_deducts" defaultChecked={trainer.no_show_deducts} className="size-5 accent-primary" />
+              {s.noShowDeducts}
+            </label>
+            <p className="text-xs text-muted-foreground">{s.cancellationHint}</p>
             <SubmitButton>{t.common.save}</SubmitButton>
           </ActionForm>
         </Card>
