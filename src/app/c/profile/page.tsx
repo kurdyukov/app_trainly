@@ -1,8 +1,9 @@
 import { requireClient } from "@/lib/auth";
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 import { PageHeader, Section } from "@/components/page-header";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { SignOutButton } from "@/components/sign-out";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
@@ -10,7 +11,7 @@ import { updateMyName } from "../actions";
 
 export default async function ProfilePage() {
   const { supabase, user, trainer } = await requireClient();
-  const t = getMessages();
+  const { t } = await getI18n();
   const { data: profile } = await supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle();
 
   return (
@@ -30,6 +31,10 @@ export default async function ProfilePage() {
           </Field>
           <SubmitButton>{t.common.save}</SubmitButton>
         </ActionForm>
+      </Section>
+      <Section title={t.language.title}>
+        <LanguageSwitcher />
+        <p className="mt-2 text-xs text-muted-foreground">{t.language.hint}</p>
       </Section>
       <Section title={t.settings.installTitle}>
         <p className="mb-4 text-sm text-muted-foreground">{t.settings.installSteps}</p>

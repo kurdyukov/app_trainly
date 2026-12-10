@@ -1,5 +1,5 @@
 import { requireTrainer } from "@/lib/auth";
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 import { isValidDate, today } from "@/lib/time";
 import { PageHeader, Empty } from "@/components/page-header";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -10,7 +10,7 @@ import { createSession } from "../../actions";
 
 export default async function NewSessionPage({ searchParams }: PageProps<"/t/calendar/new">) {
   const { supabase, trainer } = await requireTrainer();
-  const t = getMessages();
+  const { t } = await getI18n();
   const sp = await searchParams;
   const date = isValidDate(sp.date as string) ? (sp.date as string) : today(trainer.timezone);
   const { data: clients } = await supabase

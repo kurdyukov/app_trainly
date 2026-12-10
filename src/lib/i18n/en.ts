@@ -1,5 +1,5 @@
-// English interface text. Russian (ru.ts) and Czech (cs.ts) will copy this
-// shape; TypeScript then flags any missing translation.
+// English interface text. Russian (ru.ts) and Czech (cs.ts) copy this shape;
+// TypeScript flags any missing translation.
 // Status codes from the database (confirmed, pending, ...) are translated here.
 
 export const en = {
@@ -28,6 +28,10 @@ export const en = {
     copy: "Copy",
     copied: "Copied",
     share: "Share",
+  },
+  language: {
+    title: "Language",
+    hint: "Dates and times follow the language too.",
   },
   auth: {
     signInTitle: "Sign in",
@@ -261,6 +265,26 @@ export const en = {
     pickAnother: "Pick another time",
     profileTitle: "Profile",
     name: "Your name",
+  },
+  // Messages raised by the database functions (always in English there),
+  // looked up by their exact English text.
+  db: {
+    "Client not found or already linked to an account": "Client not found or already linked to an account.",
+    "Date range must be 0 to 62 days": "The date range must be 0 to 62 days.",
+    "Invite link is invalid or expired": "This invite link is not valid or has expired. Ask your trainer for a new one.",
+    "Login required": "Please sign in first.",
+    "No pending request found": "This request is no longer open.",
+    "Not allowed": "You are not allowed to do this.",
+    "Only upcoming confirmed sessions can be moved": "Only upcoming confirmed sessions can be moved.",
+    "Request is no longer pending": "This request has already been answered.",
+    "Request not found": "Request not found.",
+    "Session not found": "Session not found.",
+    "The session can no longer be moved": "This session can no longer be moved.",
+    "This session already has a pending change request": "This session already has a move request waiting for an answer.",
+    "Unknown session": "Session not found.",
+    "Unknown training type": "Unknown training type.",
+    "You are already a client of this trainer": "You are already a client of this trainer.",
+    "You are not an active client of this trainer": "You are not an active client of this trainer.",
   },
 };
 

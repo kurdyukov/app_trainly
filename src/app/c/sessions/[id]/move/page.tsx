@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { requireClient } from "@/lib/auth";
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 import { fmtDateTime, isValidDate } from "@/lib/time";
 import { PageHeader } from "@/components/page-header";
 import { SlotPicker } from "@/components/slot-picker";
@@ -11,7 +11,7 @@ export default async function MovePage({ params, searchParams }: PageProps<"/c/s
   const { id } = await params;
   const sp = await searchParams;
   const { supabase, trainer } = await requireClient();
-  const t = getMessages();
+  const { t, locale } = await getI18n();
   const { data: session } = await supabase.from("training_sessions").select("*").eq("id", id).maybeSingle();
   if (!session) notFound();
   if (session.status !== "confirmed" || new Date(session.starts_at) <= new Date()) redirect("/c");
@@ -21,7 +21,7 @@ export default async function MovePage({ params, searchParams }: PageProps<"/c/s
 
   return (
     <div className={at ? "pb-64" : undefined}>
-      <PageHeader title={t.client.moveTitle} backHref="/c" subtitle={t.client.moveCurrent(fmtDateTime(session.starts_at, trainer.timezone))} />
+      <PageHeader title={t.client.moveTitle} backHref="/c" subtitle={t.client.moveCurrent(fmtDateTime(session.starts_at, trainer.timezone, locale))} />
       <SlotPicker supabase={supabase} trainer={trainer} baseHref={base} date={date} at={at} rescheduleSessionId={id} />
       {at ? (
         <ConfirmSlot

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CalendarDays, ChevronRight, Inbox, Users } from "lucide-react";
 import { requireTrainer } from "@/lib/auth";
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 import { addDays, fmtDate, toInstant, today } from "@/lib/time";
 import { PageHeader, Section, Empty } from "@/components/page-header";
 import { SessionRow } from "@/components/session-row";
@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 
 export default async function TrainerHome() {
   const { supabase, trainer } = await requireTrainer();
-  const t = getMessages();
+  const { t, locale } = await getI18n();
   const tz = trainer.timezone;
   const day = today(tz);
   const dayStart = toInstant(day, "00:00", tz).toISOString();
@@ -42,7 +42,7 @@ export default async function TrainerHome() {
 
   return (
     <>
-      <PageHeader title={t.dashboard.greeting(trainer.display_name)} subtitle={fmtDate(day, { weekday: "long", day: "numeric", month: "long" })} />
+      <PageHeader title={t.dashboard.greeting(trainer.display_name)} subtitle={fmtDate(day, locale, { weekday: "long", day: "numeric", month: "long" })} />
 
       {steps.some((s) => !s.done) ? (
         <Section title={t.dashboard.getStarted}>

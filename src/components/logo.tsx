@@ -1,7 +1,7 @@
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 
-export function Logo() {
-  const t = getMessages();
+export async function Logo() {
+  const { t } = await getI18n();
   return (
     <div className="flex items-center gap-2">
       <span className="grid size-9 place-items-center rounded-xl bg-primary text-lg font-bold text-primary-foreground">T</span>

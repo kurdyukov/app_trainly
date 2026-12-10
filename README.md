@@ -17,7 +17,7 @@ Stack: Next.js 16 + TypeScript, Tailwind CSS (shadcn/ui-style components), Supab
 
 Anyone who signs up without an invite link becomes a trainer (gets their own workspace). Clients join only through an invite link from their trainer.
 
-Times are shown in the trainer's timezone (Europe/Prague). Interface text lives in `src/lib/i18n/en.ts`; Russian and Czech will be added as `ru.ts` and `cs.ts` with the same shape.
+Times are shown in the trainer's timezone (Europe/Prague). The app speaks English, Czech and Russian: see [docs/languages.md](docs/languages.md).
 
 ## Setup
 

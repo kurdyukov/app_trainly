@@ -1,11 +1,11 @@
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 import { PageHeader } from "@/components/page-header";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { ClientFields } from "../client-fields";
 import { createClientCard } from "../../actions";
 
-export default function NewClientPage() {
-  const t = getMessages();
+export default async function NewClientPage() {
+  const { t } = await getI18n();
   return (
     <>
       <PageHeader title={t.clients.new} backHref="/t/clients" />

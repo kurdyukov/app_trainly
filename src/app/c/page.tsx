@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CalendarPlus } from "lucide-react";
 import { requireClient } from "@/lib/auth";
-import { getMessages } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 import { daysAgo, fmtDateTime } from "@/lib/time";
 import { PageHeader, Section, Empty } from "@/components/page-header";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -14,7 +14,7 @@ import { withdrawRequest } from "./actions";
 
 export default async function ClientHome({ searchParams }: PageProps<"/c">) {
   const { supabase, client, trainer } = await requireClient();
-  const t = getMessages();
+  const { t, locale } = await getI18n();
   const tz = trainer.timezone;
   const done = (await searchParams).done;
   const now = new Date().toISOString();
@@ -50,9 +50,9 @@ export default async function ClientHome({ searchParams }: PageProps<"/c">) {
             {shownRequests.map((r) => (
               <Card key={r.id} className="flex items-center gap-3 p-3 text-sm">
                 <div className="min-w-0 flex-1">
-                  <div className="font-medium">{fmtDateTime(r.requested_starts_at, tz)}</div>
+                  <div className="font-medium">{fmtDateTime(r.requested_starts_at, tz, locale)}</div>
                   <div className="text-xs text-muted-foreground">
-                    {r.kind === "change" && r.original_starts_at ? `${t.requests.change}: ${fmtDateTime(r.original_starts_at, tz)} →` : t.requests.newBooking}
+                    {r.kind === "change" && r.original_starts_at ? `${t.requests.change}: ${fmtDateTime(r.original_starts_at, tz, locale)} →` : t.requests.newBooking}
                   </div>
                   {r.trainer_note ? <div className="mt-1 text-xs">{r.trainer_note}</div> : null}
                 </div>

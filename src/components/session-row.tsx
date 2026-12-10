@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { SessionStatusBadge } from "@/components/status-badge";
+import { getI18n } from "@/lib/i18n/server";
 import { fmtDayOfInstant, fmtTimeRange } from "@/lib/time";
 import type { SessionStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export function SessionRow({
+export async function SessionRow({
   href,
   startsAt,
   endsAt,
@@ -24,11 +25,12 @@ export function SessionRow({
   showDay?: boolean;
   extra?: React.ReactNode;
 }) {
+  const { locale } = await getI18n();
   const body = (
     <>
       <div className="w-24 shrink-0 tabular-nums">
-        {showDay ? <div className="text-xs text-muted-foreground">{fmtDayOfInstant(startsAt, tz)}</div> : null}
-        <div className="font-medium">{fmtTimeRange(startsAt, endsAt, tz)}</div>
+        {showDay ? <div className="text-xs text-muted-foreground">{fmtDayOfInstant(startsAt, tz, locale)}</div> : null}
+        <div className="font-medium">{fmtTimeRange(startsAt, endsAt, tz, locale)}</div>
       </div>
       <div className={cn("min-w-0 flex-1", status === "cancelled" && "line-through opacity-60")}>
         <div className="truncate font-medium">{title}</div>

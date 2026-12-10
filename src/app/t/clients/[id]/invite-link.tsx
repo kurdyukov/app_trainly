@@ -5,12 +5,12 @@ import { Copy, Link2, Share } from "lucide-react";
 import { toast } from "sonner";
 import { SubmitButton } from "@/components/action-form";
 import { Button } from "@/components/ui/button";
-import { getMessages } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n/client";
 import { createInvite } from "../../actions";
 
 /** Creates an invite link and offers the iPhone share sheet (Messages, WhatsApp...). */
 export function InviteLink({ clientId, trainerName, hasLink }: { clientId: string; trainerName: string; hasLink: boolean }) {
-  const t = getMessages();
+  const { t } = useI18n();
   const [state, action] = useActionState(createInvite, null);
   const link = state?.data?.link;
 
