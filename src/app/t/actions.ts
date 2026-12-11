@@ -6,9 +6,10 @@ import { requireTrainer } from "@/lib/auth";
 import { friendlyError } from "@/lib/errors";
 import { getI18n } from "@/lib/i18n/server";
 import { siteOrigin } from "@/lib/origin";
-import { isValidDate, toInstant, today } from "@/lib/time";
+import { fmtDate, isValidDate, toInstant, today } from "@/lib/time";
 import { daysBetween, firstOnOrAfter } from "@/lib/series";
 import type { ActionState, SessionStatus } from "@/lib/types";
+import type { Database } from "@/lib/supabase/database.types";
 
 // Every action runs as the logged-in trainer; Row Level Security in the
 // database makes sure they only touch rows of their own workspace.
@@ -23,26 +24,91 @@ function refresh() {
 
 // ---------------------------------------------------------------- sessions
 
+/**
+ * The "New session" flow: a one-time session with its own price, or a
+ * membership session on an existing membership or a new one typed in place.
+ * Everything (membership, session, payment) is saved together or not at all.
+ */
 export async function createSession(_: ActionState, form: FormData): Promise<ActionState> {
   const { supabase, trainer } = await requireTrainer();
-  const { t } = await getI18n();
-  const start = toInstant(str(form, "date"), str(form, "time"), trainer.timezone);
+  const { t, locale } = await getI18n();
+  const date = str(form, "date");
+  const start = toInstant(date, str(form, "time"), trainer.timezone);
   const minutes = int(form, "minutes") || trainer.default_session_minutes;
+  if (minutes < 10 || minutes > 480) return { error: t.db["Length must be 10 to 480 minutes"] };
+  const paid = str(form, "paid") === "on";
+  const method = METHODS.find((m) => m === str(form, "method")) ?? "cash";
+  const args: Parameters<typeof bookSessionRpc>[1] = {
+    p_client_id: str(form, "client_id"),
+    p_starts_at: start.toISOString(),
+    p_ends_at: new Date(start.getTime() + minutes * 60_000).toISOString(),
+    p_location: optional(form, "location") ?? undefined,
+    p_notes: optional(form, "notes") ?? undefined,
+  };
+
+  if (str(form, "type") === "single") {
+    const price = money(form, "price") ?? 0;
+    args.p_price = price;
+    if (paid && price > 0) {
+      args.p_paid_method = method;
+      args.p_payment_note = t.newSession.paymentNoteSingle(fmtDate(date, locale, { day: "numeric", month: "numeric", year: "numeric" }));
+    }
+  } else {
+    const packageId = str(form, "package_id");
+    if (!packageId) return { error: t.newSession.pickMembership };
+    if (packageId === "new") {
+      const count = int(form, "session_count");
+      if (!(count >= 1 && count <= 1000)) return { error: t.db["Number of sessions must be 1 to 1000"] };
+      const name = str(form, "name") || t.newSession.namePlaceholder(count);
+      const price = money(form, "total");
+      args.p_membership = {
+        name,
+        session_count: count,
+        purchased_on: optional(form, "purchased_on"),
+        expires_on: optional(form, "expires_on"),
+        price,
+      };
+      if (paid && price) {
+        args.p_paid_method = method;
+        args.p_payment_note = name;
+      }
+    } else {
+      args.p_package_id = packageId;
+    }
+  }
+
+  const { data, error } = await bookSessionRpc(supabase, args);
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  redirect(`/t/sessions/${data}?ok=${encodeURIComponent(t.session.created)}`);
+}
+
+type Supabase = Awaited<ReturnType<typeof requireTrainer>>["supabase"];
+function bookSessionRpc(supabase: Supabase, args: Database["public"]["Functions"]["book_session"]["Args"]) {
+  return supabase.rpc("book_session", args);
+}
+
+/** "New client" inside the New session flow: add them and carry on with the session. */
+export async function createClientForSession(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase, trainer } = await requireTrainer();
+  const { t } = await getI18n();
   const { data, error } = await supabase
-    .from("training_sessions")
+    .from("clients")
     .insert({
       trainer_id: trainer.id,
-      client_id: str(form, "client_id"),
-      starts_at: start.toISOString(),
-      ends_at: new Date(start.getTime() + minutes * 60_000).toISOString(),
-      location: optional(form, "location"),
-      notes: optional(form, "notes"),
+      full_name: str(form, "full_name"),
+      phone: optional(form, "phone"),
+      email: optional(form, "email")?.toLowerCase() ?? null,
     })
     .select("id")
     .single();
-  if (error) return { error: await friendlyError(error) };
+  if (error) return { error: await clientError(error) };
   refresh();
-  redirect(`/t/sessions/${data.id}?ok=${encodeURIComponent(t.session.created)}`);
+  const back = new URLSearchParams();
+  for (const key of ["type", "date", "time", "minutes"]) if (str(form, key)) back.set(key, str(form, key));
+  back.set("client", data.id);
+  back.set("ok", t.newSession.clientCreated);
+  redirect(`/t/calendar/new?${back}`);
 }
 
 export async function setSessionStatus(_: ActionState, form: FormData): Promise<ActionState> {

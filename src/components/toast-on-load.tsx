@@ -11,7 +11,11 @@ export function ToastOnLoad({ message }: { message?: string }) {
   useEffect(() => {
     if (message) {
       toast.success(message);
-      router.replace(pathname, { scroll: false });
+      // Drop ?ok= but keep anything else in the address.
+      const params = new URLSearchParams(window.location.search);
+      params.delete("ok");
+      const rest = params.toString();
+      router.replace(rest ? `${pathname}?${rest}` : pathname, { scroll: false });
     }
   }, [message, pathname, router]);
   return null;

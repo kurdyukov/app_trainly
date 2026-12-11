@@ -50,6 +50,10 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
     ? await supabase.from("client_package_balances").select("*").eq("client_id", s.client_id).order("expires_on")
     : { data: null };
   const used = memberships?.find((m) => m.id === usedPackageId) ?? null;
+  // Booked on a membership that it has not used yet.
+  const { data: bookedOn } = s.client_package_id && !usedPackageId
+    ? await supabase.from("client_packages").select("id, name").eq("id", s.client_package_id).maybeSingle()
+    : { data: null };
   const liveCharge = (charges ?? []).find((c) => !c.voided_at) ?? null;
   const waived = !liveCharge && (charges ?? []).some((c) => c.voided_at && !c.auto_voided);
   const showPayment = !!liveCharge || (deducts && !usedPackageId);
@@ -69,6 +73,11 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
           <SessionStatusBadge status={s.status} />
         </div>
         {s.location ? <div className="text-sm">📍 {s.location}</div> : null}
+        {s.price != null ? (
+          <div className="text-sm text-muted-foreground">{t.session.oneTime(fmtMoney(s.price, trainer.currency, locale))}</div>
+        ) : bookedOn ? (
+          <Link href={`/t/memberships/${bookedOn.id}`} className="text-sm text-primary">{t.session.bookedOn(bookedOn.name)}</Link>
+        ) : null}
         {s.status === "cancelled" ? (
           <div className="text-sm text-muted-foreground">
             {s.cancelled_by === "client" ? (s.late_cancellation ? t.session.cancelledLate : t.session.cancelledInTime) : t.session.cancelledByTrainer}

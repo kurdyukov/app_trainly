@@ -148,6 +148,8 @@ export const ru: Messages = {
     moving: "Переношу…",
   },
   session: {
+    oneTime: (price: string) => `Разовая тренировка · ${price}`,
+    bookedOn: (name: string) => `Запланировано по абонементу ${name}`,
     title: "Тренировка",
     client: "Клиент",
     date: "Дата",
@@ -203,6 +205,55 @@ export const ru: Messages = {
       client_auto_booking: "Записался клиент",
       request_approval: "Запись по заявке",
     },
+  },
+  newSession: {
+    pickType: "Какая тренировка?",
+    single: "Разовая тренировка",
+    singleHint: "Оплачивается отдельно, по своей цене.",
+    membership: "Тренировка по абонементу",
+    membershipHint: "Списывается с абонемента клиента. Выберите один из его абонементов или добавьте новый.",
+    change: "Изменить",
+    pickClient: "Для кого?",
+    search: "Поиск по имени, телефону или e-mail",
+    noMatch: "Клиент не найден.",
+    noClients: "Клиентов пока нет. Добавьте первого ниже.",
+    newClient: "Новый клиент",
+    newClientHint: "Ссылку-приглашение можно отправить позже со страницы клиента.",
+    createClient: "Добавить клиента и продолжить",
+    clientCreated: "Клиент добавлен",
+    duration: "Длительность",
+    ends: (time: string) => `до ${time}`,
+    price: (currency: string) => `Стоимость (${currency})`,
+    priceHint: "Добавляется к балансу клиента. Отмена тренировки снимает её.",
+    payment: "Оплата",
+    notPaid: "Не оплачено",
+    paid: "Оплачено",
+    paidHint: "Записывается как платёж, полученный сегодня.",
+    whichMembership: "Абонемент",
+    left: (n: number) => `осталось ${n}`,
+    bookedAhead: (n: number) => `запланировано ${n}`,
+    allBooked: "Все его занятия уже запланированы.",
+    notValidOnDay: "Не действует в день тренировки; будет использован другой абонемент или никакой.",
+    newMembership: "Новый абонемент",
+    fromTemplate: "Заполнить по шаблону",
+    templateNone: "—",
+    sessionCount: "Занятий",
+    pricePerSession: (currency: string) => `Цена занятия (${currency})`,
+    total: (currency: string) => `Стоимость абонемента (${currency})`,
+    totalHint: "Занятия × цена занятия. Можно изменить.",
+    name: "Название",
+    namePlaceholder: (n: number) => {
+      const m10 = n % 10, m100 = n % 100;
+      const w = m10 === 1 && m100 !== 11 ? "занятие" : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? "занятия" : "занятий";
+      return `${n} ${w}`;
+    },
+    validDays: (n: number) => {
+      const m10 = n % 10, m100 = n % 100;
+      const w = m10 === 1 && m100 !== 11 ? "день" : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? "дня" : "дней";
+      return `${n} ${w}`;
+    },
+    pickMembership: "Выберите абонемент или добавьте новый.",
+    paymentNoteSingle: (date: string) => `Разовая тренировка ${date}`,
   },
   clients: {
     title: "Клиенты",
@@ -593,6 +644,8 @@ export const ru: Messages = {
     gotIt: "Понятно",
   },
   db: {
+    "Give the membership a name": "Укажите название абонемента.",
+    "This client is inactive": "Клиент неактивен. Сначала активируйте его на его странице.",
     "Length must be 10 to 480 minutes": "Длительность должна быть от 10 до 480 минут.",
     "Repeat every 1 to 4 weeks": "Повторять можно раз в 1–4 недели.",
     "The end date must not be before the start date": "Дата окончания не может быть раньше даты начала.",
