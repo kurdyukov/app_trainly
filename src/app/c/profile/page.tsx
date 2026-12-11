@@ -7,10 +7,11 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
-import { updateMyName } from "../actions";
+import { ClientInfoFields } from "@/components/client-info";
+import { updateMyInfo, updateMyName } from "../actions";
 
 export default async function ProfilePage() {
-  const { supabase, user, trainer } = await requireClient();
+  const { supabase, user, trainer, client } = await requireClient();
   const { t } = await getI18n();
   const { data: profile } = await supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle();
 
@@ -29,6 +30,13 @@ export default async function ProfilePage() {
           <Field label={t.client.name} htmlFor="full_name">
             <Input id="full_name" name="full_name" defaultValue={profile?.full_name ?? ""} required />
           </Field>
+          <SubmitButton>{t.common.save}</SubmitButton>
+        </ActionForm>
+      </Section>
+      <Section title={t.client.aboutMe}>
+        <p className="mb-3 text-sm text-muted-foreground">{t.client.aboutMeHint}</p>
+        <ActionForm action={updateMyInfo}>
+          <ClientInfoFields info={client} />
           <SubmitButton>{t.common.save}</SubmitButton>
         </ActionForm>
       </Section>

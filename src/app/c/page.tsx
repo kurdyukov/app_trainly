@@ -99,7 +99,16 @@ export default async function ClientHome({ searchParams }: PageProps<"/c">) {
         <Section title={t.client.past}>
           <div className="grid gap-2">
             {past.map((s) => (
-              <SessionRow key={s.id} startsAt={s.starts_at} endsAt={s.ends_at} tz={tz} showDay title={s.location || t.session.title} status={s.status} />
+              <SessionRow
+                key={s.id}
+                startsAt={s.starts_at}
+                endsAt={s.ends_at}
+                tz={tz}
+                showDay
+                title={s.location || t.session.title}
+                status={s.status}
+                extra={s.notes ? <span className="whitespace-pre-line text-foreground/80">{s.notes}</span> : null}
+              />
             ))}
           </div>
         </Section>

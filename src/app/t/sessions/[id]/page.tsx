@@ -8,9 +8,10 @@ import { SessionStatusBadge } from "@/components/status-badge";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { ToastOnLoad } from "@/components/toast-on-load";
 import { Card } from "@/components/ui/card";
-import { Input, NativeSelect } from "@/components/ui/input";
+import { Lock } from "lucide-react";
+import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
-import { setSessionMembership, setSessionStatus } from "../../actions";
+import { saveSessionNotes, setSessionMembership, setSessionStatus } from "../../actions";
 
 export default async function SessionPage({ params, searchParams }: PageProps<"/t/sessions/[id]">) {
   const { id } = await params;
@@ -19,10 +20,11 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
   const { t, locale } = await getI18n();
   const tz = trainer.timezone;
 
-  const [{ data: s }, { data: change }, { data: ledger }] = await Promise.all([
+  const [{ data: s }, { data: change }, { data: ledger }, { data: privateNote }] = await Promise.all([
     supabase.from("training_sessions").select("*, client:clients(id, full_name, phone, email)").eq("id", id).maybeSingle(),
     supabase.from("booking_requests").select("requested_starts_at").eq("session_id", id).eq("status", "pending").maybeSingle(),
     supabase.from("package_transactions").select("client_package_id, sessions_delta").eq("session_id", id),
+    supabase.from("session_private_notes").select("body").eq("session_id", id).maybeSingle(),
   ]);
   if (!s) notFound();
   const past = new Date(s.starts_at) < new Date();
@@ -56,7 +58,6 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
           <SessionStatusBadge status={s.status} />
         </div>
         {s.location ? <div className="text-sm">📍 {s.location}</div> : null}
-        {s.notes ? <div className="rounded-xl bg-muted p-3 text-sm">{s.notes}</div> : null}
         {s.status === "cancelled" ? (
           <div className="text-sm text-muted-foreground">
             {s.cancelled_by === "client" ? (s.late_cancellation ? t.session.cancelledLate : t.session.cancelledInTime) : t.session.cancelledByTrainer}
@@ -77,6 +78,24 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
           {t.session.pendingChange(fmtDateTime(change.requested_starts_at, tz, locale))}
         </Link>
       ) : null}
+
+      <Section title={t.session.notesTitle}>
+        <Card className="p-4">
+          <ActionForm action={saveSessionNotes}>
+            <input type="hidden" name="id" value={s.id} />
+            <Field label={t.session.notes} hint={t.session.notesClientHint} htmlFor="notes">
+              <Textarea id="notes" name="notes" rows={3} maxLength={5000} defaultValue={s.notes ?? ""} />
+            </Field>
+            <Field label={t.session.privateNote} hint={t.session.privateNoteHint} htmlFor="private_note">
+              <div className="relative">
+                <Textarea id="private_note" name="private_note" rows={3} maxLength={5000} defaultValue={privateNote?.body ?? ""} className="bg-amber-50/60 pr-9 dark:bg-amber-950/20" />
+                <Lock className="pointer-events-none absolute top-3 right-3 size-4 text-muted-foreground" />
+              </div>
+            </Field>
+            <SubmitButton size="sm" variant="secondary">{t.common.save}</SubmitButton>
+          </ActionForm>
+        </Card>
+      </Section>
 
       {deducts ? (
         <Section title={t.session.membership}>

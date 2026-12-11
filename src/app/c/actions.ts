@@ -52,3 +52,18 @@ export async function updateMyName(_: ActionState, form: FormData): Promise<Acti
   if (error) return { error: await friendlyError(error) };
   return { ok: (await getI18n()).t.common.saved };
 }
+
+export async function updateMyInfo(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase, client } = await requireClient();
+  const { error } = await supabase.rpc("update_my_client_info", {
+    p_client_id: client.id,
+    p_phone: str(form, "phone") || null,
+    p_birth_date: str(form, "birth_date") || null,
+    p_goals: str(form, "goals") || null,
+    p_health_notes: str(form, "health_notes") || null,
+    p_emergency_contact: str(form, "emergency_contact") || null,
+  });
+  if (error) return { error: await friendlyError(error) };
+  revalidatePath("/c", "layout");
+  return { ok: (await getI18n()).t.common.saved };
+}
