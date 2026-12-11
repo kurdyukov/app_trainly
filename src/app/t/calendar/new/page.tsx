@@ -13,6 +13,10 @@ export default async function NewSessionPage({ searchParams }: PageProps<"/t/cal
   const { t } = await getI18n();
   const sp = await searchParams;
   const date = isValidDate(sp.date as string) ? (sp.date as string) : today(trainer.timezone);
+  // A slot picked in the calendar grid brings its start time and length.
+  const time = /^\d{2}:\d{2}$/.test(sp.time as string) ? (sp.time as string) : "09:00";
+  const picked = Number(sp.minutes);
+  const minutes = picked >= 10 && picked <= 480 ? picked : trainer.default_session_minutes;
   const { data: clients } = await supabase
     .from("clients").select("id, full_name")
     .eq("trainer_id", trainer.id).eq("status", "active").order("full_name");
@@ -37,11 +41,11 @@ export default async function NewSessionPage({ searchParams }: PageProps<"/t/cal
               <Input id="date" name="date" type="date" defaultValue={date} required />
             </Field>
             <Field label={t.session.time} htmlFor="time">
-              <Input id="time" name="time" type="time" step={300} defaultValue="09:00" required />
+              <Input id="time" name="time" type="time" step={300} defaultValue={time} required />
             </Field>
           </div>
           <Field label={t.session.duration} htmlFor="minutes">
-            <Input id="minutes" name="minutes" type="number" inputMode="numeric" min={10} max={480} step={5} defaultValue={trainer.default_session_minutes} required />
+            <Input id="minutes" name="minutes" type="number" inputMode="numeric" min={10} max={480} step={5} defaultValue={minutes} required />
           </Field>
           <Field label={`${t.session.location} (${t.common.optional})`} htmlFor="location">
             <Input id="location" name="location" />

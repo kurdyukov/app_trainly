@@ -9,15 +9,32 @@ import { PageHeader } from "@/components/page-header";
 import { SessionRow } from "@/components/session-row";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { cookies } from "next/headers";
+import { CAL_LAYOUT_COOKIE, CAL_VIEW_COOKIE, isCalLayout, isCalView } from "@/lib/calendar";
+import { LayoutSwitch, RememberCalendar } from "@/components/calendar/layout-switch";
+import { GridView } from "./grid-view";
 
-// Week agenda: one block per day, built for a phone screen.
-export default async function CalendarPage({ searchParams }: PageProps<"/t/calendar">) {
+// Two layouts, remembered per device: the week list (built for a phone
+// screen) and a time grid with Day / 3 days / Work week / Week / Month views.
+export default async function CalendarPage(props: PageProps<"/t/calendar">) {
+  const sp = await props.searchParams;
+  const jar = await cookies();
+  const layout = isCalLayout(sp.layout) ? sp.layout : isCalLayout(jar.get(CAL_LAYOUT_COOKIE)?.value) ? jar.get(CAL_LAYOUT_COOKIE)!.value : "list";
+  if (layout === "grid") {
+    const saved = jar.get(CAL_VIEW_COOKIE)?.value;
+    const view = isCalView(sp.view) ? sp.view : isCalView(saved) ? saved : null;
+    const date = [sp.date, sp.week].find((d) => isValidDate(d as string)) as string | undefined;
+    return <GridView view={view ?? "week"} viewChosen={!!view} date={date} />;
+  }
+  return <ListView week={sp.week as string | undefined} />;
+}
+
+async function ListView({ week }: { week?: string }) {
   const { supabase, trainer } = await requireTrainer();
   const { t, locale } = await getI18n();
   const tz = trainer.timezone;
-  const sp = await searchParams;
   const now = today(tz);
-  const anchor = isValidDate(sp.week as string) ? (sp.week as string) : now;
+  const anchor = isValidDate(week) ? week : now;
   const weekStart = startOfWeek(anchor);
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const from = toInstant(weekStart, "00:00", tz).toISOString();
@@ -57,16 +74,16 @@ export default async function CalendarPage({ searchParams }: PageProps<"/t/calen
         }
         subtitle={
           <div className="flex items-center gap-1">
-            <Link href={`/t/calendar?week=${addDays(weekStart, -7)}`} className="rounded-full p-1.5 hover:bg-muted" aria-label={t.calendar.prevWeek}>
+            <Link href={`/t/calendar?layout=list&week=${addDays(weekStart, -7)}`} className="rounded-full p-1.5 hover:bg-muted" aria-label={t.calendar.prevWeek}>
               <ChevronLeft className="size-5" />
             </Link>
             <span className="flex-1 text-center font-medium text-foreground">
               {t.calendar.week(fmtDate(days[0], locale, { day: "numeric", month: "short" }), fmtDate(days[6], locale, { day: "numeric", month: "short", year: "numeric" }))}
             </span>
             {now < weekStart || now > days[6] ? (
-              <Link href="/t/calendar" className="rounded-full px-2 py-1 text-xs text-primary hover:bg-muted">{t.calendar.thisWeek}</Link>
+              <Link href="/t/calendar?layout=list" className="rounded-full px-2 py-1 text-xs text-primary hover:bg-muted">{t.calendar.thisWeek}</Link>
             ) : null}
-            <Link href={`/t/calendar?week=${addDays(weekStart, 7)}`} className="rounded-full p-1.5 hover:bg-muted" aria-label={t.calendar.nextWeek}>
+            <Link href={`/t/calendar?layout=list&week=${addDays(weekStart, 7)}`} className="rounded-full p-1.5 hover:bg-muted" aria-label={t.calendar.nextWeek}>
               <ChevronRight className="size-5" />
             </Link>
           </div>
@@ -84,7 +101,9 @@ export default async function CalendarPage({ searchParams }: PageProps<"/t/calen
         </Link>
       ) : null}
 
-      <div className="mb-4 -mt-1 text-right">
+      <RememberCalendar layout="list" />
+      <div className="mb-4 -mt-1 flex items-center justify-between gap-2">
+        <LayoutSwitch current="list" date={anchor} />
         <Link href={`/t/series/new?date=${anchor < now ? now : anchor}`} className="inline-flex items-center gap-1 text-xs font-medium text-primary">
           <Repeat className="size-3.5" /> {t.series.add}
         </Link>
