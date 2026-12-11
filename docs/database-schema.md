@@ -333,3 +333,9 @@ Functions (trainer only, one transaction each):
 - `copy_training_plan(plan, client)` copies a plan with its workouts and exercises as the client's new active plan (their current one is finished).
 
 Who sees what: the trainer reads and changes everything in their workspace. The client reads their own plans, logs and progress (and their trainer's own exercises) and cannot change anything. Exercises of another trainer cannot be used in a plan or log.
+
+### Training plan library
+
+Migration: [`supabase/migrations/20261218010000_training_plan_library.sql`](../supabase/migrations/20261218010000_training_plan_library.sql)
+
+A plan with an empty `client_id` is a plan in the trainer's library (Settings → Training plans), with any number of workouts. `copy_training_plan(plan, client)` assigns it: the client gets their own copy as their active plan (their previous one is finished), which the trainer can adjust without touching the library plan. `copy_training_plan(plan, null)` saves any plan into the library. Clients never see library plans, and a library workout cannot be logged in a session.

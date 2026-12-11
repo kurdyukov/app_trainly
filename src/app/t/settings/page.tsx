@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarCheck, CalendarOff, CalendarSync, ChevronRight, Clock, Ticket, Wallet } from "lucide-react";
+import { CalendarCheck, CalendarOff, CalendarSync, ChevronRight, Clock, Dumbbell, Ticket, Wallet } from "lucide-react";
 import { requireTrainer } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import { today, toInstant } from "@/lib/time";
@@ -16,11 +16,12 @@ export default async function SettingsPage() {
   const s = t.settings;
   const tz = trainer.timezone;
 
-  const [{ data: rules }, { count: timeOffCount }, { data: feed }] = await Promise.all([
+  const [{ data: rules }, { count: timeOffCount }, { data: feed }, { count: planCount }] = await Promise.all([
     supabase.from("availability_rules").select("weekday").eq("trainer_id", trainer.id),
     supabase.from("blocked_periods").select("id", { count: "exact", head: true }).eq("trainer_id", trainer.id)
       .gte("ends_at", toInstant(today(tz), "00:00", tz).toISOString()),
     supabase.from("calendar_feeds").select("token").is("client_id", null).maybeSingle(),
+    supabase.from("training_plans").select("id", { count: "exact", head: true }).is("client_id", null),
   ]);
 
   const workDays = [...new Set((rules ?? []).map((r) => r.weekday))].sort((a, b) => a - b);
@@ -45,6 +46,10 @@ export default async function SettingsPage() {
         <SettingsRow href="/t/settings/hours" icon={Clock} label={s.hours} value={hoursValue} />
         <SettingsRow href="/t/settings/time-off" icon={CalendarOff} label={s.timeOff} value={timeOffCount ? s.timeOffUpcoming(timeOffCount) : s.timeOffNone} />
         <SettingsRow href="/t/settings/booking" icon={CalendarCheck} label={s.bookingAndCancel} value={bookingValue} />
+      </SettingsGroup>
+
+      <SettingsGroup title={s.groupTraining}>
+        <SettingsRow href="/t/settings/plans" icon={Dumbbell} label={s.trainingPlansRow} value={planCount ? s.plansCount(planCount) : s.notSet} />
       </SettingsGroup>
 
       <SettingsGroup title={s.groupMoney}>

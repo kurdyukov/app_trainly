@@ -25,29 +25,55 @@ function refresh() {
 
 // ------------------------------------------------------------------ plans
 
+/** A client's new plan, or (without a client) a new plan in the library. */
 export async function createPlan(_: ActionState, form: FormData): Promise<ActionState> {
   const { supabase, trainer } = await requireTrainer();
   const { t } = await getI18n();
-  const clientId = str(form, "client_id");
-  const { error } = await supabase.from("training_plans").insert({
+  const clientId = optional(form, "client_id");
+  const { data, error } = await supabase.from("training_plans").insert({
     trainer_id: trainer.id,
     client_id: clientId,
     name: str(form, "name") || t.training.plan,
     goal: optional(form, "goal"),
-  });
+  }).select("id").single();
   if (error) return { error: await friendlyError(error) };
   refresh();
-  redirect(`/t/clients/${clientId}/plan?ok=${encodeURIComponent(t.training.planCreated)}`);
+  const to = clientId ? `/t/clients/${clientId}/plan` : `/t/settings/plans/${data.id}`;
+  redirect(`${to}?ok=${encodeURIComponent(t.training.planCreated)}`);
 }
 
+/**
+ * Copies a plan: to a client (assign; their current plan is finished) or,
+ * without a client, into the library. Then back to the page in "back".
+ */
 export async function copyPlan(_: ActionState, form: FormData): Promise<ActionState> {
   const { supabase } = await requireTrainer();
   const { t } = await getI18n();
-  const clientId = str(form, "client_id");
+  const clientId = optional(form, "client_id");
   const { error } = await supabase.rpc("copy_training_plan", { p_plan_id: str(form, "plan_id"), p_client_id: clientId });
   if (error) return { error: await friendlyError(error) };
   refresh();
+  if (!clientId) {
+    const back = str(form, "back");
+    if (back.startsWith("/t/")) redirect(`${back}?ok=${encodeURIComponent(t.training.savedToLibrary)}`);
+    return { ok: t.training.savedToLibrary };
+  }
+  const back = str(form, "back");
+  if (back.startsWith("/t/settings/plans")) {
+    const { data: c } = await supabase.from("clients").select("full_name").eq("id", clientId).maybeSingle();
+    redirect(`${back}?ok=${encodeURIComponent(t.training.assignedTo(c?.full_name ?? ""))}`);
+  }
   redirect(`/t/clients/${clientId}/plan?ok=${encodeURIComponent(t.training.copied)}`);
+}
+
+/** Deletes a plan from the library (clients' own plans are never deleted, only finished). */
+export async function deleteLibraryPlan(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase } = await requireTrainer();
+  const { t } = await getI18n();
+  const { error } = await supabase.from("training_plans").delete().eq("id", str(form, "id")).is("client_id", null);
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  redirect(`/t/settings/plans?ok=${encodeURIComponent(t.training.planDeleted)}`);
 }
 
 export async function updatePlan(_: ActionState, form: FormData): Promise<ActionState> {

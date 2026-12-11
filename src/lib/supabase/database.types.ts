@@ -45,7 +45,7 @@ export type Database = {
       };
       training_plans: {
         Row: {
-          client_id: string;
+          client_id: string | null;
           created_at: string;
           ended_on: string | null;
           goal: string | null;
@@ -58,7 +58,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
-          client_id: string;
+          client_id?: string | null;
           created_at?: string;
           ended_on?: string | null;
           goal?: string | null;
@@ -70,7 +70,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
-          client_id?: string;
+          client_id?: string | null;
           created_at?: string;
           ended_on?: string | null;
           goal?: string | null;
@@ -1420,7 +1420,7 @@ export type Database = {
     };
     Functions: {
       add_workout_exercise: { Args: { p_exercise_id: string; p_session_workout_id: string }; Returns: string };
-      copy_training_plan: { Args: { p_client_id: string; p_plan_id: string }; Returns: string };
+      copy_training_plan: { Args: { p_client_id: string | null; p_plan_id: string }; Returns: string };
       start_session_workout: { Args: { p_plan_workout_id?: string; p_session_id: string }; Returns: string };
       accept_client_invite: { Args: { p_token: string }; Returns: string };
       add_client_charge: {

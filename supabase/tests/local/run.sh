@@ -37,3 +37,6 @@ psql -d trainly_test -At -f "$here/80_session_booking_types_test.sql" 2>&1 | gre
 
 fresh_db
 psql -d trainly_test -At -f "$here/90_training_plans_test.sql" 2>&1 | grep -E "NOTICE|ERROR|PASSED"
+
+fresh_db
+psql -d trainly_test -At -f "$here/95_training_library_test.sql" 2>&1 | grep -E "NOTICE|ERROR|PASSED"
