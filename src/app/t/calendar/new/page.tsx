@@ -13,8 +13,8 @@ type Kind = "single" | "membership";
 /**
  * New session, in up to three steps that live in the address, so a slot
  * tapped in either calendar (date, time, length) carries through:
- *   1. kind: one-time or membership session
- *   2. client: search, or add a new one
+ *   1. client: search, or add a new one
+ *   2. how they pay: one-time or membership session
  *   3. details: time, price and payment, or membership
  */
 export default async function NewSessionPage({ searchParams }: PageProps<"/t/calendar/new">) {
@@ -42,15 +42,54 @@ export default async function NewSessionPage({ searchParams }: PageProps<"/t/cal
     ? await supabase.from("clients").select("id, full_name, phone, email, status").eq("id", clientId).eq("trainer_id", trainer.id).maybeSingle()
     : { data: null };
 
-  // ---- Step 1: what kind of session
-  if (!type) {
+  // ---- Step 1: who (search, or add a new client)
+  if (!client || client.status !== "active") {
+    const [{ data: clients }, { data: balances }] = await Promise.all([
+      supabase.from("clients").select("id, full_name, phone, email").eq("trainer_id", trainer.id).eq("status", "active").order("full_name"),
+      supabase.from("client_package_balances").select("client_id, sessions_left").eq("trainer_id", trainer.id).in("state", ["active", "upcoming"]),
+    ]);
+    const left = new Map<string, number>();
+    for (const b of balances ?? []) left.set(b.client_id, (left.get(b.client_id) ?? 0) + b.sessions_left);
     return (
       <>
-        <PageHeader title={t.calendar.newSession} backHref={back} subtitle={client ? `${client.full_name} · ${when}` : when} />
+        <ToastOnLoad message={sp.ok as string | undefined} />
+        <PageHeader title={t.calendar.newSession} backHref={back} subtitle={when} />
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">{t.newSession.pickClient}</h2>
+        <ClientPicker
+          clients={(clients ?? []).map((c) => ({
+            ...c,
+            href: href({ client: c.id, type: null }),
+            note: left.get(c.id) ? t.newSession.left(left.get(c.id)!) : null,
+          }))}
+          hidden={{ date, ...(sp.time ? { time } : {}), ...(sp.minutes ? { minutes: String(minutes) } : {}) }}
+        />
+      </>
+    );
+  }
+
+  const changeClient = (
+    <Link href={href({ client: null, type: null })} className="text-primary underline-offset-4 hover:underline">{t.newSession.change}</Link>
+  );
+
+  // ---- Step 2: how the client pays for it
+  if (!type) {
+    const { data: balances } = await supabase.from("client_package_balances").select("sessions_left")
+      .eq("client_id", client.id).in("state", ["active", "upcoming"]);
+    const left = (balances ?? []).reduce((n, b) => n + b.sessions_left, 0);
+    return (
+      <>
+        <ToastOnLoad message={sp.ok as string | undefined} />
+        <PageHeader title={client.full_name} backHref={href({ client: null, type: null })} subtitle={<>{when} · {changeClient}</>} />
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">{t.newSession.pickType}</h2>
         <div className="grid gap-3">
           <KindLink href={href({ type: "single" })} icon={<Ticket className="size-5" />} title={t.newSession.single} hint={t.newSession.singleHint} />
-          <KindLink href={href({ type: "membership" })} icon={<Repeat className="size-5" />} title={t.newSession.membership} hint={t.newSession.membershipHint} />
+          <KindLink
+            href={href({ type: "membership" })}
+            icon={<Repeat className="size-5" />}
+            title={t.newSession.membership}
+            hint={t.newSession.membershipHint}
+            note={left ? t.newSession.left(left) : null}
+          />
         </div>
       </>
     );
@@ -60,33 +99,6 @@ export default async function NewSessionPage({ searchParams }: PageProps<"/t/cal
   const changeKind = (
     <Link href={href({ type: null })} className="text-primary underline-offset-4 hover:underline">{t.newSession.change}</Link>
   );
-
-  // ---- Step 2: who
-  if (!client || client.status !== "active") {
-    const [{ data: clients }, { data: balances }] = await Promise.all([
-      supabase.from("clients").select("id, full_name, phone, email").eq("trainer_id", trainer.id).eq("status", "active").order("full_name"),
-      type === "membership"
-        ? supabase.from("client_package_balances").select("client_id, sessions_left, state").eq("trainer_id", trainer.id).in("state", ["active", "upcoming"])
-        : Promise.resolve({ data: [] as { client_id: string; sessions_left: number }[] }),
-    ]);
-    const left = new Map<string, number>();
-    for (const b of balances ?? []) left.set(b.client_id, (left.get(b.client_id) ?? 0) + b.sessions_left);
-    return (
-      <>
-        <ToastOnLoad message={sp.ok as string | undefined} />
-        <PageHeader title={kindTitle} backHref={href({ type: null })} subtitle={<>{when} · {changeKind}</>} />
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">{t.newSession.pickClient}</h2>
-        <ClientPicker
-          clients={(clients ?? []).map((c) => ({
-            ...c,
-            href: href({ client: c.id }),
-            note: type === "membership" && left.get(c.id) ? t.newSession.left(left.get(c.id)!) : null,
-          }))}
-          hidden={{ type, date, ...(sp.time ? { time } : {}), ...(sp.minutes ? { minutes: String(minutes) } : {}) }}
-        />
-      </>
-    );
-  }
 
   // ---- Step 3: details
   let memberships: MembershipChoice[] = [];
@@ -121,7 +133,7 @@ export default async function NewSessionPage({ searchParams }: PageProps<"/t/cal
   return (
     <>
       <ToastOnLoad message={sp.ok as string | undefined} />
-      <PageHeader title={client.full_name} backHref={href({ client: null })} subtitle={<>{kindTitle} · {changeKind}</>} />
+      <PageHeader title={client.full_name} backHref={href({ type: null })} subtitle={<>{when} · {kindTitle} · {changeKind}</>} />
       <SessionForm
         type={type}
         clientId={client.id}
@@ -137,7 +149,7 @@ export default async function NewSessionPage({ searchParams }: PageProps<"/t/cal
   );
 }
 
-function KindLink({ href, icon, title, hint }: { href: string; icon: React.ReactNode; title: string; hint: string }) {
+function KindLink({ href, icon, title, hint, note }: { href: string; icon: React.ReactNode; title: string; hint: string; note?: string | null }) {
   return (
     <Link href={href} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 hover:bg-muted/50">
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/15 text-primary">{icon}</span>
@@ -145,6 +157,7 @@ function KindLink({ href, icon, title, hint }: { href: string; icon: React.React
         <span className="block font-medium">{title}</span>
         <span className="block text-sm text-muted-foreground">{hint}</span>
       </span>
+      {note ? <span className="shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">{note}</span> : null}
       <ChevronRight className="size-4 text-muted-foreground" />
     </Link>
   );

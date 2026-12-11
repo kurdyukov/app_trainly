@@ -196,7 +196,7 @@ export const cs: Messages = {
     },
   },
   newSession: {
-    pickType: "Jaký trénink?",
+    pickType: "Jak klient zaplatí?",
     single: "Jednorázový trénink",
     singleHint: "Platí se zvlášť, za vlastní cenu.",
     membership: "Trénink z permanentky",
