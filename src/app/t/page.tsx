@@ -16,6 +16,8 @@ export default async function TrainerHome() {
   const dayEnd = toInstant(addDays(day, 1), "00:00", tz).toISOString();
   const weekEnd = toInstant(addDays(day, 8), "00:00", tz).toISOString();
 
+  await supabase.rpc("top_up_series", {});
+
   const [todayRes, nextRes, pendingRes, clientsRes, hoursRes] = await Promise.all([
     supabase.from("training_sessions").select("*, client:clients(full_name)")
       .eq("trainer_id", trainer.id).gte("starts_at", dayStart).lt("starts_at", dayEnd)
@@ -84,7 +86,7 @@ export default async function TrainerHome() {
         {sessions.length ? (
           <div className="grid gap-2">
             {sessions.map((s) => (
-              <SessionRow key={s.id} href={`/t/sessions/${s.id}`} startsAt={s.starts_at} endsAt={s.ends_at} tz={tz} title={s.client?.full_name ?? ""} status={s.status} extra={s.location} />
+              <SessionRow key={s.id} href={`/t/sessions/${s.id}`} startsAt={s.starts_at} endsAt={s.ends_at} tz={tz} title={s.client?.full_name ?? ""} status={s.status} extra={s.location} repeat={!!s.series_id} />
             ))}
           </div>
         ) : (
@@ -96,7 +98,7 @@ export default async function TrainerHome() {
         <Section title={t.dashboard.nextSessions}>
           <div className="grid gap-2">
             {nextRes.data.map((s) => (
-              <SessionRow key={s.id} href={`/t/sessions/${s.id}`} startsAt={s.starts_at} endsAt={s.ends_at} tz={tz} title={s.client?.full_name ?? ""} showDay />
+              <SessionRow key={s.id} href={`/t/sessions/${s.id}`} startsAt={s.starts_at} endsAt={s.ends_at} tz={tz} title={s.client?.full_name ?? ""} showDay repeat={!!s.series_id} />
             ))}
           </div>
         </Section>

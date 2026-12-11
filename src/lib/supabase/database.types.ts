@@ -329,6 +329,131 @@ export type Database = {
         };
         Relationships: [];
       };
+      calendar_feeds: {
+        Row: {
+          client_id: string | null;
+          created_at: string;
+          last_fetched_at: string | null;
+          token: string;
+          trainer_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id?: string | null;
+          created_at?: string;
+          last_fetched_at?: string | null;
+          token: string;
+          trainer_id: string;
+        };
+        Update: {
+          client_id?: string | null;
+          created_at?: string;
+          last_fetched_at?: string | null;
+          token?: string;
+          trainer_id?: string;
+        };
+        Relationships: [];
+      };
+      session_series: {
+        Row: {
+          client_id: string;
+          created_at: string;
+          created_by: string | null;
+          duration_minutes: number;
+          ended_at: string | null;
+          ends_on: string | null;
+          generated_until: string | null;
+          id: string;
+          interval_weeks: number;
+          location: string | null;
+          notes: string | null;
+          previous_series_id: string | null;
+          start_time: string;
+          starts_on: string;
+          trainer_id: string;
+          training_type_id: string | null;
+          updated_at: string;
+          weekday: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          duration_minutes: number;
+          ended_at?: string | null;
+          ends_on?: string | null;
+          generated_until?: string | null;
+          id?: string;
+          interval_weeks?: number;
+          location?: string | null;
+          notes?: string | null;
+          previous_series_id?: string | null;
+          start_time: string;
+          starts_on: string;
+          trainer_id: string;
+          training_type_id?: string | null;
+          updated_at?: string;
+          weekday: number;
+        };
+        Update: {
+          client_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          duration_minutes?: number;
+          ended_at?: string | null;
+          ends_on?: string | null;
+          generated_until?: string | null;
+          id?: string;
+          interval_weeks?: number;
+          location?: string | null;
+          notes?: string | null;
+          previous_series_id?: string | null;
+          start_time?: string;
+          starts_on?: string;
+          trainer_id?: string;
+          training_type_id?: string | null;
+          updated_at?: string;
+          weekday?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "session_series_trainer_id_client_id_fkey";
+            columns: ["trainer_id", "client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["trainer_id", "id"];
+          },
+        ];
+      };
+      session_series_exceptions: {
+        Row: {
+          created_at: string;
+          kind: "conflict" | "skipped";
+          reason: "time_off" | "overlap" | "kept" | null;
+          series_date: string;
+          series_id: string;
+          trainer_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          kind: "conflict" | "skipped";
+          reason?: "time_off" | "overlap" | "kept" | null;
+          series_date: string;
+          series_id: string;
+          trainer_id: string;
+        };
+        Update: {
+          created_at?: string;
+          kind?: "conflict" | "skipped";
+          reason?: "time_off" | "overlap" | "kept" | null;
+          series_date?: string;
+          series_id?: string;
+          trainer_id?: string;
+        };
+        Relationships: [];
+      };
       session_private_notes: {
         Row: {
           body: string;
@@ -448,6 +573,9 @@ export type Database = {
           location: string | null;
           notes: string | null;
           origin: Database["public"]["Enums"]["session_origin"];
+          series_date: string | null;
+          series_detached: boolean;
+          series_id: string | null;
           starts_at: string;
           status: Database["public"]["Enums"]["session_status"];
           time_range: unknown;
@@ -468,6 +596,9 @@ export type Database = {
           location?: string | null;
           notes?: string | null;
           origin?: Database["public"]["Enums"]["session_origin"];
+          series_date?: string | null;
+          series_detached?: boolean;
+          series_id?: string | null;
           starts_at: string;
           status?: Database["public"]["Enums"]["session_status"];
           time_range?: never;
@@ -487,6 +618,9 @@ export type Database = {
           location?: string | null;
           notes?: string | null;
           origin?: Database["public"]["Enums"]["session_origin"];
+          series_date?: string | null;
+          series_detached?: boolean;
+          series_id?: string | null;
           starts_at?: string;
           status?: Database["public"]["Enums"]["session_status"];
           time_range?: never;
@@ -495,6 +629,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "training_sessions_series_fkey";
+            columns: ["trainer_id", "series_id"];
+            isOneToOne: false;
+            referencedRelation: "session_series";
+            referencedColumns: ["trainer_id", "id"];
+          },
           {
             foreignKeyName: "training_sessions_trainer_id_client_id_fkey";
             columns: ["trainer_id", "client_id"];
@@ -943,6 +1084,42 @@ export type Database = {
         };
         Returns: string;
       };
+      calendar_feed: { Args: { p_token: string }; Returns: Json };
+      cancel_sessions_in_time_off: { Args: { p_blocked_id: string }; Returns: number };
+      change_series: {
+        Args: {
+          p_from: string;
+          p_location?: string | null;
+          p_minutes: number;
+          p_notes?: string | null;
+          p_series_id: string;
+          p_shift_days: number;
+          p_start_time: string;
+        };
+        Returns: Json;
+      };
+      create_series: {
+        Args: {
+          p_client_id: string;
+          p_ends_on?: string | null;
+          p_interval_weeks?: number;
+          p_location?: string | null;
+          p_minutes: number;
+          p_notes?: string | null;
+          p_start_time: string;
+          p_starts_on: string;
+        };
+        Returns: Json;
+      };
+      end_series: { Args: { p_from: string; p_reason?: string | null; p_series_id: string }; Returns: number };
+      place_series_date: {
+        Args: { p_date: string; p_minutes: number; p_series_id: string; p_starts_at: string };
+        Returns: string;
+      };
+      reset_calendar_feed: { Args: { p_client_id?: string | null }; Returns: string };
+      retry_series_date: { Args: { p_date: string; p_series_id: string }; Returns: string };
+      skip_series_date: { Args: { p_date: string; p_series_id: string }; Returns: undefined };
+      top_up_series: { Args: { p_trainer_id?: string }; Returns: undefined };
       cancel_client_package: { Args: { p_note?: string; p_package_id: string }; Returns: undefined };
       change_client_package_expiry: {
         Args: { p_expires_on: string | null; p_note?: string; p_package_id: string };

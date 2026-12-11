@@ -67,3 +67,11 @@ export async function updateMyInfo(_: ActionState, form: FormData): Promise<Acti
   revalidatePath("/c", "layout");
   return { ok: (await getI18n()).t.common.saved };
 }
+
+export async function resetMyCalendarFeed(): Promise<ActionState> {
+  const { supabase, client } = await requireClient();
+  const { error } = await supabase.rpc("reset_calendar_feed", { p_client_id: client.id });
+  if (error) return { error: await friendlyError(error) };
+  revalidatePath("/c", "layout");
+  return { ok: (await getI18n()).t.calendarSync.created };
+}

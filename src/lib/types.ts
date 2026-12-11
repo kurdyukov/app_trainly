@@ -23,3 +23,6 @@ export type MoneyBalance = Database["public"]["Views"]["client_money_balances"][
 export type ChargeStatus = Database["public"]["Views"]["money_charge_status"]["Row"];
 export type ChargeState = ChargeStatus["state"];
 export type PaymentMethod = Database["public"]["Enums"]["payment_method"];
+
+export type SessionSeries = Tables["session_series"]["Row"];
+export type SeriesException = Tables["session_series_exceptions"]["Row"];

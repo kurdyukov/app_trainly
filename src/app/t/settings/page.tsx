@@ -10,8 +10,10 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { Card } from "@/components/ui/card";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
+import { CalendarFeed } from "@/components/calendar-feed";
+import { siteOrigin } from "@/lib/origin";
 import {
-  addHours, addTimeOff, deleteHours, deleteTimeOff, updateBookingRules, updateCancellationRules, updatePaymentSettings, updateProfile,
+  addHours, addTimeOff, cancelSessionsInTimeOff, resetTrainerCalendarFeed, deleteHours, deleteTimeOff, updateBookingRules, updateCancellationRules, updatePaymentSettings, updateProfile,
 } from "../actions";
 
 export default async function SettingsPage() {
@@ -20,11 +22,18 @@ export default async function SettingsPage() {
   const s = t.settings;
   const tz = trainer.timezone;
 
-  const [{ data: rules }, { data: blocked }] = await Promise.all([
+  const [{ data: rules }, { data: blocked }, { data: feed }, { data: upcoming }] = await Promise.all([
     supabase.from("availability_rules").select("*").eq("trainer_id", trainer.id).order("weekday").order("start_time"),
     supabase.from("blocked_periods").select("*").eq("trainer_id", trainer.id)
       .gte("ends_at", toInstant(today(tz), "00:00", tz).toISOString()).order("starts_at"),
+    supabase.from("calendar_feeds").select("token").is("client_id", null).maybeSingle(),
+    supabase.from("training_sessions").select("starts_at, ends_at").eq("trainer_id", trainer.id)
+      .eq("status", "confirmed").gt("starts_at", new Date().toISOString()).order("starts_at").limit(1000),
   ]);
+  const feedUrl = feed ? `${await siteOrigin()}/cal/${feed.token}.ics` : null;
+  // Sessions still booked inside each time off.
+  const clashes = (b: { starts_at: string; ends_at: string }) =>
+    (upcoming ?? []).filter((x) => x.starts_at < b.ends_at && x.ends_at > b.starts_at).length;
 
   return (
     <>
@@ -67,6 +76,13 @@ export default async function SettingsPage() {
             </Field>
             <SubmitButton>{t.common.save}</SubmitButton>
           </ActionForm>
+        </Card>
+      </Section>
+
+      <Section title={t.calendarSync.title}>
+        <Card className="grid gap-3 p-4">
+          <p className="text-sm text-muted-foreground">{t.calendarSync.trainerHint}</p>
+          <CalendarFeed url={feedUrl} reset={resetTrainerCalendarFeed} />
         </Card>
       </Section>
 
@@ -137,6 +153,13 @@ export default async function SettingsPage() {
                 <div className="flex-1">
                   <div className="font-medium">{fmtDateTime(b.starts_at, tz, locale)} – {fmtDateTime(b.ends_at, tz, locale)}</div>
                   {b.reason ? <div className="text-xs text-muted-foreground">{b.reason}</div> : null}
+                  {clashes(b) ? (
+                    <ActionForm action={cancelSessionsInTimeOff} className="mt-2 gap-1">
+                      <input type="hidden" name="id" value={b.id} />
+                      <p className="text-xs text-amber-700 dark:text-amber-400">{s.timeOffSessions(clashes(b))}</p>
+                      <SubmitButton size="sm" variant="outline" className="justify-self-start">{s.timeOffCancel}</SubmitButton>
+                    </ActionForm>
+                  ) : null}
                 </div>
                 <ActionForm action={deleteTimeOff} className="block">
                   <input type="hidden" name="id" value={b.id} />

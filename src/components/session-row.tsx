@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Repeat } from "lucide-react";
 import { SessionStatusBadge } from "@/components/status-badge";
 import { getI18n } from "@/lib/i18n/server";
 import { fmtDayOfInstant, fmtTimeRange } from "@/lib/time";
@@ -15,6 +15,7 @@ export async function SessionRow({
   status,
   showDay = false,
   extra,
+  repeat = false,
 }: {
   href?: string;
   startsAt: string;
@@ -24,6 +25,8 @@ export async function SessionRow({
   status?: SessionStatus;
   showDay?: boolean;
   extra?: React.ReactNode;
+  /** Part of a permanent session: shows a small repeat icon. */
+  repeat?: boolean;
 }) {
   const { locale } = await getI18n();
   const body = (
@@ -33,7 +36,10 @@ export async function SessionRow({
         <div className="font-medium">{fmtTimeRange(startsAt, endsAt, tz, locale)}</div>
       </div>
       <div className={cn("min-w-0 flex-1", status === "cancelled" && "line-through opacity-60")}>
-        <div className="truncate font-medium">{title}</div>
+        <div className="flex items-center gap-1.5">
+          <span className="truncate font-medium">{title}</span>
+          {repeat ? <Repeat className="size-3.5 shrink-0 text-muted-foreground" aria-hidden /> : null}
+        </div>
         {extra ? <div className="text-xs text-muted-foreground">{extra}</div> : null}
       </div>
       {status && status !== "confirmed" ? <SessionStatusBadge status={status} /> : null}

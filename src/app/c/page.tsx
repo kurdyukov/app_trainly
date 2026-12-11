@@ -20,6 +20,9 @@ export default async function ClientHome({ searchParams }: PageProps<"/c">) {
   const now = new Date().toISOString();
   const recentCutoff = daysAgo(14);
 
+  // Permanent sessions: make sure the coming weeks are in place.
+  await supabase.rpc("top_up_series", { p_trainer_id: trainer.id });
+
   const [{ data: upcoming }, { data: past }, { data: requests }] = await Promise.all([
     supabase.from("training_sessions").select("*").eq("client_id", client.id)
       .eq("status", "confirmed").gte("ends_at", now).order("starts_at"),
@@ -79,6 +82,7 @@ export default async function ClientHome({ searchParams }: PageProps<"/c">) {
                 endsAt={s.ends_at}
                 tz={tz}
                 showDay
+                repeat={!!s.series_id}
                 title={s.location || t.session.title}
                 extra={
                   pendingMoves.has(s.id) ? (
