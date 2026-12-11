@@ -196,6 +196,52 @@ export type Database = {
           },
         ];
       };
+      client_notifications: {
+        Row: {
+          client_id: string;
+          created_at: string;
+          id: string;
+          kind: "session_moved";
+          new_ends_at: string;
+          new_starts_at: string;
+          old_ends_at: string;
+          old_starts_at: string;
+          read_at: string | null;
+          series_id: string | null;
+          session_id: string;
+          trainer_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          created_at?: string;
+          id?: string;
+          kind?: "session_moved";
+          new_ends_at: string;
+          new_starts_at: string;
+          old_ends_at: string;
+          old_starts_at: string;
+          read_at?: string | null;
+          series_id?: string | null;
+          session_id: string;
+          trainer_id: string;
+        };
+        Update: {
+          client_id?: string;
+          created_at?: string;
+          id?: string;
+          kind?: "session_moved";
+          new_ends_at?: string;
+          new_starts_at?: string;
+          old_ends_at?: string;
+          old_starts_at?: string;
+          read_at?: string | null;
+          series_id?: string | null;
+          session_id?: string;
+          trainer_id?: string;
+        };
+        Relationships: [];
+      };
       client_notes: {
         Row: {
           body: string;
@@ -1112,6 +1158,7 @@ export type Database = {
         Returns: Json;
       };
       end_series: { Args: { p_from: string; p_reason?: string | null; p_series_id: string }; Returns: number };
+      mark_notifications_read: { Args: { p_ids?: string[] }; Returns: number };
       place_series_date: {
         Args: { p_date: string; p_minutes: number; p_series_id: string; p_starts_at: string };
         Returns: string;

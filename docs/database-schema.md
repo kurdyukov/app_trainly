@@ -12,7 +12,7 @@ Scope is the prototype loop: trainers, clients, calendar, booking. Memberships, 
 | Time | Moments are stored as `timestamptz` (absolute instants, shown in UTC in the database). Working hours are stored as local clock times and read in the trainer's timezone, default `Europe/Prague`, so daylight-saving changes are handled. |
 | Language | Prototype is English. `profiles.locale`, `trainers.default_locale` and `clients.preferred_locale` accept `en`, `ru`, `cs`. Status values are stable English codes that the app translates. Text that trainers type (training type names, notes) is stored as written. |
 | Booking hold | A pending request holds its slot for `trainers.request_hold_hours`, default **24**, but never past the slot's own start time. |
-| Booking mode | `manual` (trainer approves) is the default; `automatic` confirms at once. Moving a session always needs approval. |
+| Booking mode | `manual` (trainer approves) is the default; `automatic` confirms at once. A client's move always needs the trainer's approval. The trainer moves sessions directly, and the client gets an in-app notice (`client_notifications`). |
 | Client writes | Clients only read tables. Booking, change requests, withdrawing and accepting an invite go through database functions that check all rules in one transaction. |
 | History | Sessions cannot be deleted, only cancelled. Requests keep their decision, who decided and when, and change requests keep the original time. |
 
@@ -275,3 +275,20 @@ A permanent session (`session_series`) is a client's regular slot: weekday, loca
 - Clients cancelling in the app. Today the trainer records the cancellation and who made it.
 - A scheduled job to mark expired requests in the background (they are already expired on the next booking; the app can also call `expire_my_stale_requests()`).
 - Notifications.
+
+## Session moved by the trainer
+
+Migration: [`supabase/migrations/20261214010000_session_moved_notices.sql`](../supabase/migrations/20261214010000_session_moved_notices.sql)
+
+The trainer moves a session (or "this and following" of a permanent session) without asking the client. The client is told in their app.
+
+| Table | One row is | Key columns |
+|---|---|---|
+| `client_notifications` | Something the client should know, shown until they tap "Got it" | `client_id`, `kind` (`session_moved`), `session_id`, `series_id` (set for a permanent-session change), `old_starts_at/ends_at`, `new_starts_at/ends_at`, `read_at` |
+
+- Written by a trigger on `training_sessions` whenever an upcoming confirmed session gets a new start or end, whatever moved it.
+- Not written when the move is the client's own approved move request, nor for clients without a login.
+- Moved twice before the client looked: one notice from the original to the latest time. Moved back ("Undo"): the notice goes away.
+- A pending move request of the client for that session is closed (rejected); they can ask again.
+- Clients read their own rows and mark them read through `mark_notifications_read(ids?)`; the trainer can read their workspace's rows. Nobody writes directly.
+- Email and push can later be sent from the same rows.

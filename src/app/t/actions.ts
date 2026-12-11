@@ -487,8 +487,11 @@ export async function changeSessionTime(_: ActionState, form: FormData): Promise
   const location = optional(form, "location");
   const start = toInstant(date, time, tz);
   const { data: s } = await supabase
-    .from("training_sessions").select("*, series:session_series!training_sessions_series_fkey(*)").eq("id", id).maybeSingle();
+    .from("training_sessions").select("*, series:session_series!training_sessions_series_fkey(*), client:clients(user_id)").eq("id", id).maybeSingle();
   if (!s) return { error: t.db["Session not found"] };
+  // No approval from the client: the database leaves them an in-app notice
+  // (when they have the app), so say so.
+  const notified = !!s.client?.user_id;
 
   const moveThis = () =>
     supabase
@@ -515,13 +518,14 @@ export async function changeSessionTime(_: ActionState, form: FormData): Promise
     }
     const r = data as { conflicts: number };
     refresh();
-    return { ok: r.conflicts ? `${t.series.changedOk} ${t.series.conflictsFound(r.conflicts)}` : t.series.changedOk };
+    const ok = [t.series.changedOk, r.conflicts ? t.series.conflictsFound(r.conflicts) : "", notified ? t.session.clientNotified : ""];
+    return { ok: ok.filter(Boolean).join(" ") };
   }
 
   const { error } = await moveThis();
   if (error) return { error: await friendlyError(error) };
   refresh();
-  return { ok: t.session.moved };
+  return { ok: notified ? t.session.movedNotified : t.session.moved };
 }
 
 /** One permanent session per picked weekday. */

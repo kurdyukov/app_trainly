@@ -25,7 +25,7 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
   const tz = trainer.timezone;
 
   const [{ data: s }, { data: change }, { data: ledger }, { data: privateNote }, { data: charges }, { data: chargeStatus }] = await Promise.all([
-    supabase.from("training_sessions").select("*, client:clients(id, full_name, phone, email), series:session_series!training_sessions_series_fkey(*)").eq("id", id).maybeSingle(),
+    supabase.from("training_sessions").select("*, client:clients(id, full_name, phone, email, user_id), series:session_series!training_sessions_series_fkey(*)").eq("id", id).maybeSingle(),
     supabase.from("booking_requests").select("requested_starts_at").eq("session_id", id).eq("status", "pending").maybeSingle(),
     supabase.from("package_transactions").select("client_package_id, sessions_delta").eq("session_id", id),
     supabase.from("session_private_notes").select("body").eq("session_id", id).maybeSingle(),
@@ -120,6 +120,7 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
                   <Input id="move-location" name="location" maxLength={200} defaultValue={s.location ?? ""} />
                 </Field>
                 {series ? <ScopeChoice name="scope" t={t} followingHint={t.series.followingMoveHint} /> : null}
+                {s.client?.user_id ? <p className="text-xs text-muted-foreground">{t.session.moveClientHint}</p> : null}
                 <SubmitButton variant="secondary">{t.common.save}</SubmitButton>
               </ActionForm>
             </details>

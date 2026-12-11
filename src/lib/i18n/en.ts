@@ -166,6 +166,9 @@ export const en = {
     changeTime: "Time and place",
     changeTimeOpen: "Change time, length or place",
     moved: "Session moved",
+    movedNotified: "Session moved. The client sees the new time in their app.",
+    clientNotified: "The client sees the change in their app.",
+    moveClientHint: "No approval needed: the client sees the new time in their app.",
     status: {
       confirmed: "Confirmed",
       completed: "Done",
@@ -552,6 +555,12 @@ export const en = {
     name: "Your name",
     aboutMe: "About me",
     aboutMeHint: "Your trainer sees this. It helps them plan your training.",
+    movedTitle: "Your trainer moved a session",
+    movedSeriesTitle: "Your trainer moved your permanent session",
+    movedWas: "Was",
+    movedNow: "Now",
+    movedSeriesFrom: (date: string, n: number) => `From ${date}, ${n} ${n === 1 ? "session" : "sessions"}`,
+    gotIt: "Got it",
   },
   // Messages raised by the database functions (always in English there),
   // looked up by their exact English text.

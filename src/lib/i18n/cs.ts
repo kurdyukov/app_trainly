@@ -184,6 +184,9 @@ export const cs: Messages = {
     changeTime: "Čas a místo",
     changeTimeOpen: "Změnit čas, délku nebo místo",
     moved: "Trénink přesunut",
+    movedNotified: "Trénink přesunut. Klient uvidí nový čas ve své aplikaci.",
+    clientNotified: "Klient uvidí změnu ve své aplikaci.",
+    moveClientHint: "Není potřeba souhlas klienta: nový čas uvidí ve své aplikaci.",
     status: {
       confirmed: "Potvrzeno",
       completed: "Hotovo",
@@ -573,6 +576,12 @@ export const cs: Messages = {
     name: "Vaše jméno",
     aboutMe: "O mně",
     aboutMeHint: "Váš trenér tyto údaje vidí. Pomohou mu naplánovat váš trénink.",
+    movedTitle: "Trenér přesunul váš trénink",
+    movedSeriesTitle: "Trenér přesunul váš stálý trénink",
+    movedWas: "Původně",
+    movedNow: "Nově",
+    movedSeriesFrom: (date: string, n: number) => `Od ${date}, ${n} ${n === 1 ? "trénink" : n >= 2 && n <= 4 ? "tréninky" : "tréninků"}`,
+    gotIt: "Rozumím",
   },
   db: {
     "Length must be 10 to 480 minutes": "Délka musí být 10 až 480 minut.",
