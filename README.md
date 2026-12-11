@@ -12,7 +12,7 @@ Stack: Next.js 16 + TypeScript, Tailwind CSS (shadcn/ui-style components), Supab
 
 | Who | Screens |
 |---|---|
-| Trainer (`/t`) | Today (dashboard), week Calendar, Permanent sessions (weekly slots, kept 8 weeks ahead), Clients (add, edit, invite link), Requests (approve / reject new bookings and moves), Memberships (templates; sell, adjust, extend, cancel; history), Settings (booking mode and rules, cancellation rules, working hours, time off) |
+| Trainer (`/t`) | Today (dashboard), week Calendar, Permanent sessions (weekly slots, kept 8 weeks ahead), Clients (add, edit, invite link), Requests (approve / reject new bookings and moves), Memberships (templates; sell, adjust, extend, cancel; history), Settings (grouped menu: profile; working hours, time off, booking and cancellation rules; membership templates, session price; phone calendar; language) |
 | Client (`/c`) | Schedule (upcoming, past, own requests), Book (free times only), Ask to move a session, Membership (balances and used sessions), Profile (incl. phone calendar link) |
 
 Anyone who signs up without an invite link becomes a trainer (gets their own workspace). Clients join only through an invite link from their trainer.

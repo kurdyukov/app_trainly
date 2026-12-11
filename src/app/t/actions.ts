@@ -213,6 +213,7 @@ export async function updateProfile(_: ActionState, form: FormData): Promise<Act
   return { ok: (await getI18n()).t.common.saved };
 }
 
+/** Booking rules and cancellation rules: one form, one save. */
 export async function updateBookingRules(_: ActionState, form: FormData): Promise<ActionState> {
   const { supabase, trainer } = await requireTrainer();
   const { error } = await supabase
@@ -225,6 +226,9 @@ export async function updateBookingRules(_: ActionState, form: FormData): Promis
       min_booking_notice_minutes: Math.round(Number(str(form, "notice_hours")) * 60),
       max_booking_horizon_days: int(form, "max_booking_horizon_days"),
       request_hold_hours: int(form, "request_hold_hours"),
+      late_cancel_hours: int(form, "late_cancel_hours"),
+      late_cancel_deducts: form.get("late_cancel_deducts") === "on",
+      no_show_deducts: form.get("no_show_deducts") === "on",
     })
     .eq("id", trainer.id);
   if (error) return { error: error.code === "23514" ? (await getI18n()).t.common.somethingWrong : await friendlyError(error) };
@@ -282,21 +286,6 @@ export async function deleteTimeOff(_: ActionState, form: FormData): Promise<Act
   if (error) return { error: await friendlyError(error) };
   refresh();
   return null;
-}
-
-export async function updateCancellationRules(_: ActionState, form: FormData): Promise<ActionState> {
-  const { supabase, trainer } = await requireTrainer();
-  const { error } = await supabase
-    .from("trainers")
-    .update({
-      late_cancel_hours: int(form, "late_cancel_hours"),
-      late_cancel_deducts: form.get("late_cancel_deducts") === "on",
-      no_show_deducts: form.get("no_show_deducts") === "on",
-    })
-    .eq("id", trainer.id);
-  if (error) return { error: error.code === "23514" ? (await getI18n()).t.common.somethingWrong : await friendlyError(error) };
-  refresh();
-  return { ok: (await getI18n()).t.common.saved };
 }
 
 // ------------------------------------------------------------- memberships

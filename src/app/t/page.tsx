@@ -37,7 +37,7 @@ export default async function TrainerHome() {
   const pending = pendingRes.count ?? 0;
   const clients = clientsRes.data ?? [];
   const steps = [
-    { done: (hoursRes.count ?? 0) > 0, label: t.dashboard.stepHours, href: "/t/settings#hours" },
+    { done: (hoursRes.count ?? 0) > 0, label: t.dashboard.stepHours, href: "/t/settings/hours" },
     { done: clients.length > 0, label: t.dashboard.stepClient, href: "/t/clients/new" },
     { done: clients.some((c) => c.user_id), label: t.dashboard.stepInvite, href: "/t/clients" },
   ];

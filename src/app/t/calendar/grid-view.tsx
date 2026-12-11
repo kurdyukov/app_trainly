@@ -93,7 +93,7 @@ export async function GridView({ view, viewChosen, date }: { view: CalView; view
         allDay: start === 0 && end >= 24 * 60 - 1,
         title: b.reason || t.calendar.blocked,
         time: fmtTimeRange(b.starts_at, b.ends_at, tz, locale),
-        href: "/t/settings#time-off",
+        href: "/t/settings/time-off",
       });
     }
   }
