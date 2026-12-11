@@ -144,6 +144,7 @@ export default async function SettingsPage() {
         </Card>
       </Section>
 
+      <div id="time-off" className="scroll-mt-24" />
       <Section title={s.timeOff}>
         <p className="mb-3 text-sm text-muted-foreground">{s.timeOffHint}</p>
         {blocked?.length ? (

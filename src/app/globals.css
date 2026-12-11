@@ -76,3 +76,15 @@
 /* iPhone notch and home bar when installed to the home screen */
 .pt-safe { padding-top: max(env(safe-area-inset-top), 0.75rem); }
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+
+/* Calendar grid: hour and half-hour lines, and striped time off. */
+.cal-hours {
+  background-image:
+    linear-gradient(to bottom, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklch, var(--border) 45%, transparent) 1px, transparent 1px);
+  background-size: 100% 48px, 100% 24px;
+}
+.cal-blocked {
+  background: repeating-linear-gradient(-45deg, var(--muted), var(--muted) 5px, var(--background) 5px, var(--background) 10px);
+}
+body { overflow-x: clip; }
