@@ -184,7 +184,7 @@ export const en = {
     },
   },
   newSession: {
-    pickType: "What kind of session?",
+    pickType: "How do they pay for it?",
     single: "One-time session",
     singleHint: "Paid separately, at its own price.",
     membership: "Membership session",

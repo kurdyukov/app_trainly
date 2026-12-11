@@ -207,7 +207,7 @@ export const ru: Messages = {
     },
   },
   newSession: {
-    pickType: "Какая тренировка?",
+    pickType: "Как клиент платит?",
     single: "Разовая тренировка",
     singleHint: "Оплачивается отдельно, по своей цене.",
     membership: "Тренировка по абонементу",

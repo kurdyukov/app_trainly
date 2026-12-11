@@ -105,7 +105,7 @@ export async function createClientForSession(_: ActionState, form: FormData): Pr
   if (error) return { error: await clientError(error) };
   refresh();
   const back = new URLSearchParams();
-  for (const key of ["type", "date", "time", "minutes"]) if (str(form, key)) back.set(key, str(form, key));
+  for (const key of ["date", "time", "minutes"]) if (str(form, key)) back.set(key, str(form, key));
   back.set("client", data.id);
   back.set("ok", t.newSession.clientCreated);
   redirect(`/t/calendar/new?${back}`);
