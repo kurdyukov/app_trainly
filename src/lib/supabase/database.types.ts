@@ -612,6 +612,7 @@ export type Database = {
           cancelled_at: string | null;
           cancelled_by: Database["public"]["Enums"]["cancelled_by"] | null;
           client_id: string;
+          client_package_id: string | null;
           created_at: string;
           ends_at: string;
           id: string;
@@ -619,6 +620,7 @@ export type Database = {
           location: string | null;
           notes: string | null;
           origin: Database["public"]["Enums"]["session_origin"];
+          price: number | null;
           series_date: string | null;
           series_detached: boolean;
           series_id: string | null;
@@ -635,6 +637,7 @@ export type Database = {
           cancelled_at?: string | null;
           cancelled_by?: Database["public"]["Enums"]["cancelled_by"] | null;
           client_id: string;
+          client_package_id?: string | null;
           created_at?: string;
           ends_at: string;
           id?: string;
@@ -642,6 +645,7 @@ export type Database = {
           location?: string | null;
           notes?: string | null;
           origin?: Database["public"]["Enums"]["session_origin"];
+          price?: number | null;
           series_date?: string | null;
           series_detached?: boolean;
           series_id?: string | null;
@@ -657,6 +661,7 @@ export type Database = {
           cancelled_at?: string | null;
           cancelled_by?: Database["public"]["Enums"]["cancelled_by"] | null;
           client_id?: string;
+          client_package_id?: string | null;
           created_at?: string;
           ends_at?: string;
           id?: string;
@@ -664,6 +669,7 @@ export type Database = {
           location?: string | null;
           notes?: string | null;
           origin?: Database["public"]["Enums"]["session_origin"];
+          price?: number | null;
           series_date?: string | null;
           series_detached?: boolean;
           series_id?: string | null;
@@ -1127,6 +1133,33 @@ export type Database = {
           p_purchased_on?: string;
           p_session_count?: number;
           p_template_id: string;
+        };
+        Returns: string;
+      };
+      create_client_membership: {
+        Args: {
+          p_client_id: string;
+          p_expires_on?: string;
+          p_name: string;
+          p_note?: string;
+          p_price?: number;
+          p_purchased_on?: string;
+          p_session_count: number;
+        };
+        Returns: string;
+      };
+      book_session: {
+        Args: {
+          p_client_id: string;
+          p_ends_at: string;
+          p_location?: string;
+          p_membership?: Json;
+          p_notes?: string;
+          p_package_id?: string;
+          p_paid_method?: Database["public"]["Enums"]["payment_method"];
+          p_payment_note?: string;
+          p_price?: number;
+          p_starts_at: string;
         };
         Returns: string;
       };

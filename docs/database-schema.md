@@ -292,3 +292,17 @@ The trainer moves a session (or "this and following" of a permanent session) wit
 - A pending move request of the client for that session is closed (rejected); they can ask again.
 - Clients read their own rows and mark them read through `mark_notifications_read(ids?)`; the trainer can read their workspace's rows. Nobody writes directly.
 - Email and push can later be sent from the same rows.
+
+## One-time and membership sessions
+
+Migration `20261215010000_session_booking_types.sql`. The trainer's "New session" flow books one of two kinds:
+
+- **One-time session**: `training_sessions.price` is set. It never uses a membership. It is charged at that price as soon as it is booked (so it can be marked paid right away); the charge is voided automatically when the session is cancelled in a way that does not count (by the trainer, or by the client in time) and replaced when the price changes.
+- **Membership session**: `training_sessions.client_package_id` is the membership chosen when booking. When the session counts, that membership is used first if it is still valid with sessions left; otherwise the usual rule applies (the one that expires first). Moving the session to another client clears it.
+
+Sessions with neither (older ones, client bookings, permanent sessions) work as before.
+
+### Functions
+
+- `create_client_membership(client, name, session_count, purchased_on, expires_on, price, note)`: sell a membership typed in place, without a template. A price above zero is charged as usual.
+- `book_session(client, starts_at, ends_at, location, notes, price, package_id, membership, paid_method, payment_note)`: books a session all or nothing: optionally creates the new membership (`membership` as JSON), inserts the session, and records a payment when `paid_method` is given (the session price or the new membership's price). The usual overlap, hours and time-off rules apply.
