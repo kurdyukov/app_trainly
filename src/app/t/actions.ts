@@ -8,6 +8,7 @@ import { getI18n } from "@/lib/i18n/server";
 import { siteOrigin } from "@/lib/origin";
 import { fmtDate, isValidDate, toInstant, today } from "@/lib/time";
 import { daysBetween, firstOnOrAfter } from "@/lib/series";
+import { decimalField } from "@/lib/body";
 import type { ActionState, SessionStatus } from "@/lib/types";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -159,6 +160,9 @@ function clientFields(form: FormData) {
     goals: optional(form, "goals"),
     health_notes: optional(form, "health_notes"),
     emergency_contact: optional(form, "emergency_contact"),
+    start_weight_kg: decimalField(form, "start_weight_kg"),
+    height_cm: decimalField(form, "height_cm"),
+    target_weight_kg: decimalField(form, "target_weight_kg"),
   };
 }
 
