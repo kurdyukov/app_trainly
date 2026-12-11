@@ -6,7 +6,8 @@ import { requireTrainer } from "@/lib/auth";
 import { friendlyError } from "@/lib/errors";
 import { getI18n } from "@/lib/i18n/server";
 import { siteOrigin } from "@/lib/origin";
-import { toInstant } from "@/lib/time";
+import { isValidDate, toInstant, today } from "@/lib/time";
+import { daysBetween, firstOnOrAfter } from "@/lib/series";
 import type { ActionState, SessionStatus } from "@/lib/types";
 
 // Every action runs as the logged-in trainer; Row Level Security in the
@@ -49,6 +50,24 @@ export async function setSessionStatus(_: ActionState, form: FormData): Promise<
   const { t } = await getI18n();
   const status = str(form, "status") as SessionStatus;
   const cancelled = status === "cancelled";
+  // "This and following" on a permanent session: stop the series from here.
+  if (cancelled && str(form, "scope") === "following") {
+    const { data: s } = await supabase.from("training_sessions").select("series_id, series_date").eq("id", str(form, "id")).maybeSingle();
+    if (s?.series_id && s.series_date) {
+      const { data: n, error } = await supabase.rpc("end_series", {
+        p_series_id: s.series_id,
+        p_from: s.series_date,
+        p_reason: optional(form, "reason"),
+      });
+      if (error) return { error: await friendlyError(error) };
+      // This session too, also when it was changed by hand.
+      await supabase.from("training_sessions")
+        .update({ status: "cancelled", cancelled_by: "trainer", cancellation_reason: optional(form, "reason") })
+        .eq("id", str(form, "id")).eq("status", "confirmed");
+      refresh();
+      return { ok: t.series.stopped(Math.max(n ?? 0, 1)) };
+    }
+  }
   const byClient = cancelled && str(form, "cancelled_by") === "client";
   const { error } = await supabase
     .from("training_sessions")
@@ -460,4 +479,182 @@ export async function updatePaymentSettings(_: ActionState, form: FormData): Pro
   if (error) return { error: error.code === "23514" ? t.common.somethingWrong : await friendlyError(error) };
   refresh();
   return { ok: t.common.saved };
+}
+
+// ------------------------------------------------------- permanent sessions
+
+/** Moves one session, or (scope "following") it and every later one of its permanent session. */
+export async function changeSessionTime(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase, trainer } = await requireTrainer();
+  const { t } = await getI18n();
+  const tz = trainer.timezone;
+  const id = str(form, "id");
+  const date = str(form, "date");
+  const time = str(form, "time");
+  const minutes = int(form, "minutes");
+  if (!isValidDate(date) || !/^\d{2}:\d{2}/.test(time) || !(minutes >= 10 && minutes <= 480)) {
+    return { error: t.common.somethingWrong };
+  }
+  const location = optional(form, "location");
+  const start = toInstant(date, time, tz);
+  const { data: s } = await supabase
+    .from("training_sessions").select("*, series:session_series!training_sessions_series_fkey(*)").eq("id", id).maybeSingle();
+  if (!s) return { error: t.db["Session not found"] };
+
+  const moveThis = () =>
+    supabase
+      .from("training_sessions")
+      .update({ starts_at: start.toISOString(), ends_at: new Date(start.getTime() + minutes * 60_000).toISOString(), location })
+      .eq("id", id);
+
+  if (str(form, "scope") === "following" && s.series && s.series_date) {
+    const { data, error } = await supabase.rpc("change_series", {
+      p_series_id: s.series.id,
+      p_from: s.series_date,
+      p_shift_days: daysBetween(s.series_date, date),
+      p_start_time: time,
+      p_minutes: minutes,
+      p_location: location,
+      p_notes: s.series.notes,
+    });
+    if (error) return { error: await friendlyError(error) };
+    // A session changed by hand earlier stays put in the series change; this
+    // one was asked for explicitly, so move it too.
+    if (s.series_detached) {
+      const { error: moveError } = await moveThis();
+      if (moveError) return { error: await friendlyError(moveError) };
+    }
+    const r = data as { conflicts: number };
+    refresh();
+    return { ok: r.conflicts ? `${t.series.changedOk} ${t.series.conflictsFound(r.conflicts)}` : t.series.changedOk };
+  }
+
+  const { error } = await moveThis();
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  return { ok: t.session.moved };
+}
+
+/** One permanent session per picked weekday. */
+export async function createSeries(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase, trainer } = await requireTrainer();
+  const { t } = await getI18n();
+  const weekdays = form.getAll("weekday").map((w) => Number(w)).filter((w) => w >= 1 && w <= 7);
+  if (!weekdays.length) return { error: t.series.pickDay };
+  const startDate = isValidDate(str(form, "starts_on")) ? str(form, "starts_on") : today(trainer.timezone);
+  const clientId = str(form, "client_id");
+  let created = 0;
+  let conflicts = 0;
+  let lastId = "";
+  for (const wd of weekdays) {
+    const { data, error } = await supabase.rpc("create_series", {
+      p_client_id: clientId,
+      p_starts_on: firstOnOrAfter(startDate, wd),
+      p_start_time: str(form, "time"),
+      p_minutes: int(form, "minutes"),
+      p_interval_weeks: int(form, "interval_weeks") || 1,
+      p_ends_on: optional(form, "ends_on"),
+      p_location: optional(form, "location"),
+      p_notes: optional(form, "notes"),
+    });
+    if (error) return { error: await friendlyError(error) };
+    const r = data as { id: string; created: number; conflicts: number };
+    created += r.created;
+    conflicts += r.conflicts;
+    lastId = r.id;
+  }
+  refresh();
+  const ok = encodeURIComponent(conflicts ? `${t.series.createdOk(created)} ${t.series.conflictsFound(conflicts)}` : t.series.createdOk(created));
+  redirect(weekdays.length === 1 ? `/t/series/${lastId}?ok=${ok}` : `/t/clients/${clientId}?ok=${ok}`);
+}
+
+/** "Change from a date" on the permanent session page. */
+export async function editSeries(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase, trainer } = await requireTrainer();
+  const { t } = await getI18n();
+  const id = str(form, "id");
+  const { data: ser } = await supabase.from("session_series").select("*").eq("id", id).maybeSingle();
+  if (!ser) return { error: t.db["Permanent session not found"] };
+  const from = isValidDate(str(form, "from")) ? str(form, "from") : today(trainer.timezone);
+  const weekday = int(form, "weekday");
+  // The slot moves to the nearest picked weekday, forwards or backwards.
+  let shift = weekday - ser.weekday;
+  if (shift > 3) shift -= 7;
+  if (shift < -3) shift += 7;
+  const { data, error } = await supabase.rpc("change_series", {
+    p_series_id: id,
+    p_from: from,
+    p_shift_days: shift,
+    p_start_time: str(form, "time"),
+    p_minutes: int(form, "minutes"),
+    p_location: optional(form, "location"),
+    p_notes: optional(form, "notes"),
+  });
+  if (error) return { error: await friendlyError(error) };
+  const r = data as { id: string; conflicts: number };
+  refresh();
+  const ok = encodeURIComponent(r.conflicts ? `${t.series.changedOk} ${t.series.conflictsFound(r.conflicts)}` : t.series.changedOk);
+  redirect(`/t/series/${r.id}?ok=${ok}`);
+}
+
+export async function endSeries(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase, trainer } = await requireTrainer();
+  const { t } = await getI18n();
+  const { data, error } = await supabase.rpc("end_series", {
+    p_series_id: str(form, "id"),
+    p_from: isValidDate(str(form, "from")) ? str(form, "from") : today(trainer.timezone),
+    p_reason: optional(form, "reason"),
+  });
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  return { ok: t.series.stopped(data ?? 0) };
+}
+
+export async function resolveSeriesConflict(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase, trainer } = await requireTrainer();
+  const { t } = await getI18n();
+  const seriesId = str(form, "series_id");
+  const date = str(form, "date");
+  const how = str(form, "how");
+  if (how === "skip") {
+    const { error } = await supabase.rpc("skip_series_date", { p_series_id: seriesId, p_date: date });
+    if (error) return { error: await friendlyError(error) };
+    refresh();
+    return { ok: t.series.skipped };
+  }
+  if (how === "place") {
+    const day = str(form, "new_date") || date;
+    const time = str(form, "time");
+    if (!isValidDate(day) || !time) return { error: t.common.somethingWrong };
+    const { error } = await supabase.rpc("place_series_date", {
+      p_series_id: seriesId,
+      p_date: date,
+      p_starts_at: toInstant(day, time, trainer.timezone).toISOString(),
+      p_minutes: int(form, "minutes"),
+    });
+    if (error) return { error: await friendlyError(error) };
+    refresh();
+    return { ok: t.series.placed };
+  }
+  const { data, error } = await supabase.rpc("retry_series_date", { p_series_id: seriesId, p_date: date });
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  return data === "conflict" ? { error: t.series.stillTaken } : { ok: t.series.placed };
+}
+
+export async function cancelSessionsInTimeOff(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase } = await requireTrainer();
+  const { t } = await getI18n();
+  const { data, error } = await supabase.rpc("cancel_sessions_in_time_off", { p_blocked_id: str(form, "id") });
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  return { ok: t.settings.timeOffCancelled(data ?? 0) };
+}
+
+export async function resetTrainerCalendarFeed(): Promise<ActionState> {
+  const { supabase } = await requireTrainer();
+  const { error } = await supabase.rpc("reset_calendar_feed", {});
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  return { ok: (await getI18n()).t.calendarSync.created };
 }

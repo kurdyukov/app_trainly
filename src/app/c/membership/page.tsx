@@ -7,6 +7,8 @@ import { Card } from "@/components/ui/card";
 import { BalanceCard, ChargeStateBadge, ledgerLabel } from "@/components/money";
 import { fmtMoney } from "@/lib/money";
 import { fmtDate } from "@/lib/time";
+import { membershipCoverage } from "@/lib/series";
+import { CoverageHint } from "@/components/series";
 
 // Client portal: My Membership. Read-only; balances come from the ledger.
 export default async function MyMembershipPage() {
@@ -33,6 +35,9 @@ export default async function MyMembershipPage() {
       .limit(20),
     supabase.from("money_charge_status").select("id, state").eq("client_id", client.id),
   ]);
+  const { data: confirmed } = await supabase.from("training_sessions").select("starts_at")
+    .eq("client_id", client.id).eq("status", "confirmed").order("starts_at").limit(300);
+  const coverage = membershipCoverage(confirmed ?? [], memberships ?? [], tz);
   const chargeState = new Map((charges ?? []).map((c) => [c.id, c.state]));
   const moneyLabels = await Promise.all((money ?? []).map((r) => ledgerLabel(r, tz)));
 
@@ -61,7 +66,10 @@ export default async function MyMembershipPage() {
 
       <Section>
         {current.length ? (
-          <div className="grid gap-2">{current.map((x) => <MembershipCard key={x.id} m={x} />)}</div>
+          <div className="grid gap-2">
+            {current.map((x) => <MembershipCard key={x.id} m={x} />)}
+            <CoverageHint coverage={coverage} />
+          </div>
         ) : (
           <Empty>{m.clientEmpty}</Empty>
         )}

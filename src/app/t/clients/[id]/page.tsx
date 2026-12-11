@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Lock, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Lock, Plus, Repeat, Trash2 } from "lucide-react";
 import { requireTrainer } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import { fmtDateTime } from "@/lib/time";
@@ -17,10 +17,14 @@ import { accountState } from "@/lib/client-state";
 import { InviteLink } from "./invite-link";
 import { MembershipCard, sortMemberships } from "@/components/membership-card";
 import { BalanceCard } from "@/components/money";
+import { ToastOnLoad } from "@/components/toast-on-load";
+import { CoverageHint, seriesIsOver, seriesRule, seriesSpan } from "@/components/series";
+import { membershipCoverage } from "@/lib/series";
 import { addClientNote, deleteClientNote, setClientStatus, updateClientCard } from "../../actions";
 
-export default async function ClientPage({ params }: PageProps<"/t/clients/[id]">) {
+export default async function ClientPage({ params, searchParams }: PageProps<"/t/clients/[id]">) {
   const { id } = await params;
+  const sp = await searchParams;
   const { supabase, trainer } = await requireTrainer();
   const { t, locale } = await getI18n();
   const tz = trainer.timezone;
@@ -36,6 +40,13 @@ export default async function ClientPage({ params }: PageProps<"/t/clients/[id]"
       .lt("starts_at", now).order("starts_at", { ascending: false }).limit(30),
     supabase.from("client_money_balances").select("*").eq("client_id", id),
   ]);
+  const [{ data: allSeries }, { data: confirmed }] = await Promise.all([
+    supabase.from("session_series").select("*").eq("client_id", id).order("weekday").order("start_time"),
+    supabase.from("training_sessions").select("starts_at").eq("client_id", id).eq("status", "confirmed")
+      .order("starts_at").limit(300),
+  ]);
+  const series = (allSeries ?? []).filter((x) => !seriesIsOver(x, tz));
+  const coverage = membershipCoverage(confirmed ?? [], memberships ?? [], tz);
   if (!client) notFound();
   const { data: privateNotes } = history?.length
     ? await supabase.from("session_private_notes").select("session_id, body").in("session_id", history.map((s) => s.id))
@@ -49,6 +60,7 @@ export default async function ClientPage({ params }: PageProps<"/t/clients/[id]"
 
   return (
     <>
+      <ToastOnLoad message={sp.ok as string | undefined} />
       <PageHeader title={client.full_name} backHref="/t/clients" />
 
       <Section title={t.clients.info}>
@@ -108,13 +120,36 @@ export default async function ClientPage({ params }: PageProps<"/t/clients/[id]"
       </Section>
 
       <Section
+        title={t.series.title}
+        action={active ? <Link href={`/t/series/new?client=${client.id}`} className={buttonVariants({ size: "sm", variant: "ghost" })}><Plus /> {t.series.addShort}</Link> : null}
+      >
+        {series.length ? (
+          <div className="grid gap-2">
+            {series.map((x) => (
+              <Link key={x.id} href={`/t/series/${x.id}`} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 text-sm hover:bg-muted/50">
+                <Repeat className="size-4 shrink-0 text-primary" />
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium">{seriesRule(x, t)}</div>
+                  <div className="text-xs text-muted-foreground">{x.duration_minutes} {t.common.minutes} · {seriesSpan(x, t, locale, tz)}</div>
+                </div>
+                <ChevronRight className="size-4 text-muted-foreground" />
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <Empty>{t.series.none}</Empty>
+        )}
+        <CoverageHint coverage={coverage} className="mt-2" />
+      </Section>
+
+      <Section
         title={t.clients.upcoming}
         action={active ? <Link href={`/t/calendar/new?client=${client.id}`} className={buttonVariants({ size: "sm", variant: "ghost" })}><Plus /> {t.clients.bookForClient}</Link> : null}
       >
         {sessions?.length ? (
           <div className="grid gap-2">
             {sessions.map((s) => (
-              <SessionRow key={s.id} href={`/t/sessions/${s.id}`} startsAt={s.starts_at} endsAt={s.ends_at} tz={tz} title={s.location ?? t.session.title} showDay />
+              <SessionRow key={s.id} href={`/t/sessions/${s.id}`} startsAt={s.starts_at} endsAt={s.ends_at} tz={tz} title={s.location ?? t.session.title} showDay repeat={!!s.series_id} />
             ))}
           </div>
         ) : (

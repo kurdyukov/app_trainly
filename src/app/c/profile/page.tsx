@@ -8,12 +8,18 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
 import { ClientInfoFields } from "@/components/client-info";
-import { updateMyInfo, updateMyName } from "../actions";
+import { CalendarFeed } from "@/components/calendar-feed";
+import { siteOrigin } from "@/lib/origin";
+import { resetMyCalendarFeed, updateMyInfo, updateMyName } from "../actions";
 
 export default async function ProfilePage() {
   const { supabase, user, trainer, client } = await requireClient();
   const { t } = await getI18n();
-  const { data: profile } = await supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle();
+  const [{ data: profile }, { data: feed }] = await Promise.all([
+    supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle(),
+    supabase.from("calendar_feeds").select("token").eq("client_id", client.id).maybeSingle(),
+  ]);
+  const feedUrl = feed ? `${await siteOrigin()}/cal/${feed.token}.ics` : null;
 
   return (
     <>
@@ -39,6 +45,12 @@ export default async function ProfilePage() {
           <ClientInfoFields info={client} />
           <SubmitButton>{t.common.save}</SubmitButton>
         </ActionForm>
+      </Section>
+      <Section title={t.calendarSync.title}>
+        <Card className="grid gap-3 p-4">
+          <p className="text-sm text-muted-foreground">{t.calendarSync.clientHint}</p>
+          <CalendarFeed url={feedUrl} reset={resetMyCalendarFeed} />
+        </Card>
       </Section>
       <Section title={t.language.title}>
         <LanguageSwitcher />

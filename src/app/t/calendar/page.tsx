@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Repeat } from "lucide-react";
 import { requireTrainer } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import {
@@ -23,7 +23,10 @@ export default async function CalendarPage({ searchParams }: PageProps<"/t/calen
   const from = toInstant(weekStart, "00:00", tz).toISOString();
   const to = toInstant(addDays(weekStart, 7), "00:00", tz).toISOString();
 
-  const [sessionsRes, requestsRes, rulesRes, blockedRes] = await Promise.all([
+  // Keep permanent sessions filled 8 weeks ahead (cheap when nothing is due).
+  await supabase.rpc("top_up_series", {});
+
+  const [sessionsRes, requestsRes, rulesRes, blockedRes, conflictsRes] = await Promise.all([
     supabase.from("training_sessions").select("*, client:clients(full_name)")
       .eq("trainer_id", trainer.id).gte("starts_at", from).lt("starts_at", to)
       .neq("status", "cancelled").order("starts_at"),
@@ -33,12 +36,15 @@ export default async function CalendarPage({ searchParams }: PageProps<"/t/calen
     supabase.from("availability_rules").select("*").eq("trainer_id", trainer.id).order("start_time"),
     supabase.from("blocked_periods").select("*").eq("trainer_id", trainer.id)
       .lt("starts_at", to).gt("ends_at", from).order("starts_at"),
+    supabase.from("session_series_exceptions").select("series_id, series_date")
+      .eq("trainer_id", trainer.id).eq("kind", "conflict").gte("series_date", now).order("series_date"),
   ]);
 
   const sessions = sessionsRes.data ?? [];
   const requests = requestsRes.data ?? [];
   const rules = rulesRes.data ?? [];
   const blocked = blockedRes.data ?? [];
+  const conflicts = conflictsRes.data ?? [];
 
   return (
     <>
@@ -66,6 +72,23 @@ export default async function CalendarPage({ searchParams }: PageProps<"/t/calen
           </div>
         }
       />
+
+      {conflicts.length ? (
+        <Link
+          href={`/t/series/${conflicts[0].series_id}`}
+          className="mb-4 flex items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950/30"
+        >
+          <Repeat className="size-4 shrink-0" />
+          <span className="flex-1">{t.series.calendarBanner(conflicts.length)}</span>
+          <ChevronRight className="size-4" />
+        </Link>
+      ) : null}
+
+      <div className="mb-4 -mt-1 text-right">
+        <Link href={`/t/series/new?date=${anchor < now ? now : anchor}`} className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+          <Repeat className="size-3.5" /> {t.series.add}
+        </Link>
+      </div>
 
       <div className="grid gap-5">
         {days.map((day) => {
@@ -99,7 +122,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/t/calen
                 ) : (
                   items.map((item) =>
                     item.kind === "session" ? (
-                      <SessionRow key={item.s.id} href={`/t/sessions/${item.s.id}`} startsAt={item.s.starts_at} endsAt={item.s.ends_at} tz={tz} title={item.s.client?.full_name ?? ""} status={item.s.status} extra={item.s.location} />
+                      <SessionRow key={item.s.id} href={`/t/sessions/${item.s.id}`} startsAt={item.s.starts_at} endsAt={item.s.ends_at} tz={tz} title={item.s.client?.full_name ?? ""} status={item.s.status} extra={item.s.location} repeat={!!item.s.series_id} />
                     ) : item.kind === "request" ? (
                       <Link key={item.r.id} href="/t/requests" className="flex items-center gap-3 rounded-2xl border border-dashed border-amber-400 bg-amber-50 p-3 text-sm dark:border-amber-700 dark:bg-amber-950/30">
                         <div className="w-24 shrink-0 font-medium tabular-nums">{fmtTimeRange(item.r.requested_starts_at, item.r.requested_ends_at, tz, locale)}</div>

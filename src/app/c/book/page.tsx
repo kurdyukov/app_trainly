@@ -13,6 +13,8 @@ export default async function BookPage({ searchParams }: PageProps<"/c/book">) {
   const date = isValidDate(sp.date as string) ? (sp.date as string) : undefined;
   const at = typeof sp.at === "string" ? sp.at : undefined;
   const manual = trainer.booking_mode === "manual";
+  // Permanent sessions must exist before free times are shown.
+  await supabase.rpc("top_up_series", { p_trainer_id: trainer.id });
 
   return (
     <div className={at ? "pb-64" : undefined}>

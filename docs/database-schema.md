@@ -230,6 +230,46 @@ At most one live charge per session and per membership (partial unique indexes).
 | `add_client_charge(client, amount, description, charged_on?, session?, note?)` | trainer | Charges by hand: anything (description required) or a session (one live charge per session). |
 | `void_money_transaction(entry, reason?)` | trainer | Voids a charge (waive) or a payment entered by mistake. |
 
+## Permanent sessions and calendar links
+
+Migration: `supabase/migrations/20261213010000_recurring_sessions.sql`.
+
+A permanent session (`session_series`) is a client's regular slot: weekday, local start time and length, every 1 to 4 weeks, from a start date until stopped. It creates ordinary `training_sessions` rows, so booking rules, move requests, membership deductions and charges work unchanged.
+
+### Rules
+
+- Sessions exist 8 weeks ahead, and at least as far as clients can book (`max_booking_horizon_days` + 1), so a client can never book over a permanent slot.
+- The window is topped up daily by pg_cron (job `trainly-top-up-series`, if pg_cron is available), and also when the trainer opens Today or Calendar, when a client opens Schedule or Book, and when a calendar app fetches a subscription link.
+- A date that overlaps time off, another session or a pending request is not booked. It is listed as a conflict on the permanent session, retried at each top-up, and the trainer can try again, skip the date or book it at another time.
+- `unique (series_id, series_date)`: a date that already had its session (moved, cancelled, done) is never created again.
+- A one-off session of the same client at exactly the slot's time is taken into the series instead of booking a second one ("Repeat every week" on a session relies on this).
+- A series session changed by itself (time, length, place; by the trainer or an approved move request) gets `series_detached = true`. Changes to the series leave it alone.
+- "This and following" ends the series the day before and starts a new one (`previous_series_id`). Untouched future sessions move in place (same id, notes, requests). If the new time is taken, that session is cancelled by the trainer and listed as a conflict. Dates kept by hand are skipped by the new series.
+- Stopping cancels the untouched future sessions as trainer cancellations, which never use a membership session.
+- Booking never deducts a membership. The app shows "Membership covers 5 of the next 8 sessions", computed with the same pick rule as the ledger.
+
+### Tables
+
+| Table | What |
+|---|---|
+| `session_series` | The slot. Changed only through functions. |
+| `session_series_exceptions` | Per series date: `conflict` (waiting for the trainer) or `skipped`. |
+| `training_sessions.series_id / series_date / series_detached` | Which series made the session, the date it was planned for, changed on its own. |
+| `calendar_feeds` | Secret subscription links (iCal): one for the trainer, one per client card. |
+
+### Functions
+
+| Function | Who | What it does |
+|---|---|---|
+| `create_series(client, starts_on, start_time, minutes, interval_weeks?, ends_on?, location?, notes?)` | trainer | Creates the slot (weekday of `starts_on`) and books the window. Returns created and conflict counts. |
+| `change_series(series, from, shift_days, start_time, minutes, location?, notes?)` | trainer | This and following, from the first date on or after `from`. |
+| `end_series(series, from, reason?)` | trainer | Stops it from that date. |
+| `skip_series_date`, `retry_series_date`, `place_series_date` | trainer | Resolve a conflict date. |
+| `cancel_sessions_in_time_off(blocked_period)` | trainer | Cancels confirmed sessions inside new time off. |
+| `top_up_series(trainer?)` | trainer or their client | Fills the window if it is behind. |
+| `reset_calendar_feed(client?)` | trainer, or a client for their own card | New subscription link; the old one stops working. |
+| `calendar_feed(token)` | anyone with the link | The sessions for `/cal/<token>.ics`. |
+
 ## Not in the prototype yet
 
 - Clients cancelling in the app. Today the trainer records the cancellation and who made it.

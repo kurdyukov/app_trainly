@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "./env";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/invite", "/manifest.webmanifest"];
+const PUBLIC_PATHS = ["/login", "/auth", "/invite", "/manifest.webmanifest", "/cal"];
 
 // Runs before every page: refreshes the login cookie and sends logged-out
 // visitors to the login page.
