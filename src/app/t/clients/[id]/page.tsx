@@ -48,10 +48,6 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/t
   const series = (allSeries ?? []).filter((x) => !seriesIsOver(x, tz));
   const coverage = membershipCoverage(confirmed ?? [], memberships ?? [], tz);
   if (!client) notFound();
-  const { data: privateNotes } = history?.length
-    ? await supabase.from("session_private_notes").select("session_id, body").in("session_id", history.map((s) => s.id))
-    : { data: [] };
-  const privateBySession = new Map((privateNotes ?? []).map((n) => [n.session_id, n.body]));
   const state = accountState(client);
   const active = client.status === "active";
   const sorted = sortMemberships(memberships ?? []);
@@ -160,31 +156,18 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/t
       <Section title={t.clients.history}>
         {history?.length ? (
           <div className="grid gap-2">
-            {history.map((s) => {
-              const privateNote = privateBySession.get(s.id);
-              return (
-                <SessionRow
-                  key={s.id}
-                  href={`/t/sessions/${s.id}`}
-                  startsAt={s.starts_at}
-                  endsAt={s.ends_at}
-                  tz={tz}
-                  showDay
-                  status={s.status}
-                  title={s.location ?? t.session.title}
-                  extra={
-                    s.notes || privateNote ? (
-                      <span className="grid gap-0.5">
-                        {s.notes ? <span className="line-clamp-2 whitespace-pre-line">{s.notes}</span> : null}
-                        {privateNote ? (
-                          <span className="flex items-start gap-1 line-clamp-2 whitespace-pre-line"><Lock className="mt-0.5 size-3 shrink-0" />{privateNote}</span>
-                        ) : null}
-                      </span>
-                    ) : null
-                  }
-                />
-              );
-            })}
+            {history.map((s) => (
+              <SessionRow
+                key={s.id}
+                href={`/t/sessions/${s.id}`}
+                startsAt={s.starts_at}
+                endsAt={s.ends_at}
+                tz={tz}
+                showDay
+                status={s.status}
+                title={s.location ?? t.session.title}
+              />
+            ))}
           </div>
         ) : (
           <Empty>{t.clients.noHistory}</Empty>

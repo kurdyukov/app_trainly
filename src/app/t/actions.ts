@@ -43,7 +43,6 @@ export async function createSession(_: ActionState, form: FormData): Promise<Act
     p_starts_at: start.toISOString(),
     p_ends_at: new Date(start.getTime() + minutes * 60_000).toISOString(),
     p_location: optional(form, "location") ?? undefined,
-    p_notes: optional(form, "notes") ?? undefined,
   };
 
   if (str(form, "type") === "single") {
@@ -147,24 +146,6 @@ export async function setSessionStatus(_: ActionState, form: FormData): Promise<
   if (error) return { error: await friendlyError(error) };
   refresh();
   return { ok: t.session.updated };
-}
-
-export async function saveSessionNotes(_: ActionState, form: FormData): Promise<ActionState> {
-  const { supabase, trainer } = await requireTrainer();
-  const { t } = await getI18n();
-  const id = str(form, "id");
-  const { error } = await supabase.from("training_sessions").update({ notes: optional(form, "notes") }).eq("id", id);
-  if (error) return { error: await friendlyError(error) };
-  // The private note lives in its own table, which clients cannot read.
-  const privateNote = optional(form, "private_note");
-  const { error: noteError } = privateNote
-    ? await supabase
-        .from("session_private_notes")
-        .upsert({ session_id: id, trainer_id: trainer.id, body: privateNote }, { onConflict: "session_id" })
-    : await supabase.from("session_private_notes").delete().eq("session_id", id);
-  if (noteError) return { error: await friendlyError(noteError) };
-  refresh();
-  return { ok: t.session.notesSaved };
 }
 
 // ----------------------------------------------------------------- clients
@@ -614,7 +595,6 @@ export async function createSeries(_: ActionState, form: FormData): Promise<Acti
       p_interval_weeks: int(form, "interval_weeks") || 1,
       p_ends_on: optional(form, "ends_on"),
       p_location: optional(form, "location"),
-      p_notes: optional(form, "notes"),
     });
     if (error) return { error: await friendlyError(error) };
     const r = data as { id: string; created: number; conflicts: number };
@@ -647,7 +627,8 @@ export async function editSeries(_: ActionState, form: FormData): Promise<Action
     p_start_time: str(form, "time"),
     p_minutes: int(form, "minutes"),
     p_location: optional(form, "location"),
-    p_notes: optional(form, "notes"),
+    // Session notes are hidden for now: keep the series' existing note as is.
+    p_notes: ser.notes,
   });
   if (error) return { error: await friendlyError(error) };
   const r = data as { id: string; conflicts: number };

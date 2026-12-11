@@ -11,7 +11,7 @@ import { ToastOnLoad } from "@/components/toast-on-load";
 import { CoverageHint, seriesIsOver, seriesRule, seriesSpan } from "@/components/series";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { Input, NativeSelect } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
 import { editSeries, endSeries, resolveSeriesConflict } from "../../actions";
 
@@ -56,7 +56,6 @@ export default async function SeriesPage({ params, searchParams }: PageProps<"/t
           {over ? <Badge variant="secondary">{t.series.ended}</Badge> : null}
         </div>
         {ser.location ? <div className="text-sm">📍 {ser.location}</div> : null}
-        {ser.notes ? <div className="whitespace-pre-line text-sm text-muted-foreground">{ser.notes}</div> : null}
         {!over ? <CoverageHint coverage={coverage} className="border-t border-border pt-2" /> : null}
       </Card>
 
@@ -140,9 +139,6 @@ export default async function SeriesPage({ params, searchParams }: PageProps<"/t
                 </Field>
                 <Field label={`${t.session.location} (${t.common.optional})`} htmlFor="location">
                   <Input id="location" name="location" maxLength={200} defaultValue={ser.location ?? ""} />
-                </Field>
-                <Field label={`${t.session.notes} (${t.common.optional})`} htmlFor="notes">
-                  <Textarea id="notes" name="notes" rows={2} maxLength={5000} defaultValue={ser.notes ?? ""} />
                 </Field>
                 <SubmitButton variant="secondary">{t.series.save}</SubmitButton>
               </ActionForm>
