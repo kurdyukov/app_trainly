@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
 import {
-  addHours, addTimeOff, deleteHours, deleteTimeOff, updateBookingRules, updateCancellationRules, updateProfile,
+  addHours, addTimeOff, deleteHours, deleteTimeOff, updateBookingRules, updateCancellationRules, updatePaymentSettings, updateProfile,
 } from "../actions";
 
 export default async function SettingsPage() {
@@ -57,6 +57,17 @@ export default async function SettingsPage() {
           <span className="flex-1">{s.membershipsLink}</span>
           <ChevronRight className="size-4 text-muted-foreground" />
         </Link>
+      </Section>
+
+      <Section title={t.payments.settingsTitle}>
+        <Card className="p-4">
+          <ActionForm action={updatePaymentSettings}>
+            <Field label={t.payments.sessionPrice(trainer.currency)} htmlFor="session_price" hint={t.payments.sessionPriceHint}>
+              <Input id="session_price" name="session_price" inputMode="decimal" defaultValue={trainer.session_price ?? ""} />
+            </Field>
+            <SubmitButton>{t.common.save}</SubmitButton>
+          </ActionForm>
+        </Card>
       </Section>
 
       <Section title={s.cancellation}>

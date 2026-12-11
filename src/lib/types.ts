@@ -17,3 +17,9 @@ export type PackageTemplate = Tables["package_templates"]["Row"];
 export type PackageTransaction = Tables["package_transactions"]["Row"];
 export type MembershipBalance = Database["public"]["Views"]["client_package_balances"]["Row"];
 export type MembershipState = MembershipBalance["state"];
+
+export type MoneyTransaction = Tables["money_transactions"]["Row"];
+export type MoneyBalance = Database["public"]["Views"]["client_money_balances"]["Row"];
+export type ChargeStatus = Database["public"]["Views"]["money_charge_status"]["Row"];
+export type ChargeState = ChargeStatus["state"];
+export type PaymentMethod = Database["public"]["Enums"]["payment_method"];

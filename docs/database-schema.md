@@ -165,7 +165,7 @@ The view **`client_package_balances`** adds, per membership: `sessions_used`, `s
 
 ### Ready for payments
 
-`client_packages` keeps the price and currency of the sale. The money ledger (next step) will reference `client_packages.id` for "membership purchased" charges and `training_sessions.id` for sessions that are not covered. Payment status of a membership will be derived from that ledger, so it is not a column here.
+`client_packages` keeps the price and currency of the sale. The money ledger (see Payments and debts below) references `client_packages.id` for membership charges and `training_sessions.id` for sessions that are not covered. Payment status of a membership is derived from that ledger, so it is not a column here.
 
 ## Client information and notes
 
@@ -183,6 +183,52 @@ The private session note is a separate table because a client can read every col
 | Function | Who | What it does |
 |---|---|---|
 | `update_my_client_info(client, phone, birth_date, goals, health_notes, emergency_contact)` | client | Updates only these fields of their own card. Empty text is stored as empty. |
+
+## Payments and debts
+
+Migration: [`supabase/migrations/20261212010000_payments.sql`](../supabase/migrations/20261212010000_payments.sql)
+
+A money ledger per client, separate from the session ledger. Nothing is processed online: the trainer records what the client owes (**charges**) and what they paid (**payments**: cash, bank transfer, card, other). Amounts are in the trainer's currency (CZK by default).
+
+### Rules
+
+| Topic | Rule |
+|---|---|
+| Membership sold | If its price is above zero, one charge for the price, dated the day of the sale. |
+| Session not covered | A session that uses a session (done, no-show, late client cancellation, per the trainer's rules) but no membership covers it is charged `trainers.session_price`. No price set = no automatic charge; the trainer can charge it by hand from the session. |
+| Session changes | If the session stops counting (set back to confirmed, trainer cancellation), gets covered by a membership, or moves to another client, its automatic charge is voided automatically (and re-made for the new client if needed). |
+| Waiving | A charge the trainer voids by hand stays voided: the app does not create it again for that session. |
+| Mistakes | Nothing is edited or deleted. A wrong charge or payment is voided with an optional reason; it stays in the history, crossed out, and no longer counts. |
+| Balance | Live charges − live payments, per client and currency. Positive = the client owes; negative = paid in advance (credit). |
+| Paid state of a charge | Payments pay off the oldest charges first. Each charge (and so each membership) is paid, partly paid or unpaid. |
+| Membership cancelled | Its charge stays; the trainer waives it if the client should not pay. |
+
+### Tables and views
+
+| Name | One row is | Key columns |
+|---|---|---|
+| `trainers.session_price` | (column) | Price of a session no membership covers. Empty = charge by hand. |
+| `money_transactions` | A charge or a payment (append-only) | `kind` (charge / payment), `amount` (always positive), `currency`, `occurred_on`, `source` (membership / session / manual, charges only), `method` (payments only), `client_package_id`, `session_id`, `description`, `note` (the client sees it), `is_auto`, `voided_at`, `voided_by`, `void_reason`, `auto_voided` |
+| `client_money_balances` (view) | One client and currency | `charged`, `paid`, `balance`, `last_payment_on` |
+| `money_charge_status` (view) | One live charge | `paid_amount`, `open_amount`, `state` (paid / partly_paid / unpaid) |
+
+At most one live charge per session and per membership (partial unique indexes). The only change a row allows is being voided once, enforced by a trigger.
+
+**How the automatic session charge stays in step.** A deferred trigger on `training_sessions` (status, who cancelled, late flag, client) and on `package_transactions` (rows for a session) re-checks the session at the end of the transaction, when both ledgers have settled. Moving a session from one membership to another therefore makes no charge-and-void noise.
+
+### Who sees what
+
+| Table / view | Trainer | Client |
+|---|---|---|
+| `money_transactions`, `client_money_balances`, `money_charge_status` | read; change only through the functions below | read own only |
+
+### Functions
+
+| Function | Who | What it does |
+|---|---|---|
+| `record_client_payment(client, amount, paid_on?, method?, note?)` | trainer | Records money received. Defaults: today, cash. |
+| `add_client_charge(client, amount, description, charged_on?, session?, note?)` | trainer | Charges by hand: anything (description required) or a session (one live charge per session). |
+| `void_money_transaction(entry, reason?)` | trainer | Voids a charge (waive) or a payment entered by mistake. |
 
 ## Not in the prototype yet
 

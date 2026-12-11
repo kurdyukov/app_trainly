@@ -16,6 +16,7 @@ import { ClientFields } from "../client-fields";
 import { accountState } from "@/lib/client-state";
 import { InviteLink } from "./invite-link";
 import { MembershipCard, sortMemberships } from "@/components/membership-card";
+import { BalanceCard } from "@/components/money";
 import { addClientNote, deleteClientNote, setClientStatus, updateClientCard } from "../../actions";
 
 export default async function ClientPage({ params }: PageProps<"/t/clients/[id]">) {
@@ -25,7 +26,7 @@ export default async function ClientPage({ params }: PageProps<"/t/clients/[id]"
   const tz = trainer.timezone;
 
   const now = new Date().toISOString();
-  const [{ data: client }, { data: sessions }, { data: memberships }, { data: notes }, { data: history }] = await Promise.all([
+  const [{ data: client }, { data: sessions }, { data: memberships }, { data: notes }, { data: history }, { data: balances }] = await Promise.all([
     supabase.from("clients").select("*").eq("id", id).maybeSingle(),
     supabase.from("training_sessions").select("*").eq("client_id", id).eq("status", "confirmed")
       .gte("starts_at", now).order("starts_at").limit(10),
@@ -33,6 +34,7 @@ export default async function ClientPage({ params }: PageProps<"/t/clients/[id]"
     supabase.from("client_notes").select("*").eq("client_id", id).order("created_at", { ascending: false }),
     supabase.from("training_sessions").select("*").eq("client_id", id)
       .lt("starts_at", now).order("starts_at", { ascending: false }).limit(30),
+    supabase.from("client_money_balances").select("*").eq("client_id", id),
   ]);
   if (!client) notFound();
   const { data: privateNotes } = history?.length
@@ -51,6 +53,10 @@ export default async function ClientPage({ params }: PageProps<"/t/clients/[id]"
 
       <Section title={t.clients.info}>
         <ClientInfoCard client={client} tz={tz} />
+      </Section>
+
+      <Section title={t.payments.title}>
+        <BalanceCard balances={balances ?? []} currency={trainer.currency} href={`/t/clients/${client.id}/payments`} />
       </Section>
 
       <Section title={t.clients.privateNotes}>

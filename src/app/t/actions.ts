@@ -399,3 +399,65 @@ export async function setSessionMembership(_: ActionState, form: FormData): Prom
   refresh();
   return { ok: (await getI18n()).t.session.membershipChanged };
 }
+
+// ---------------------------------------------------------------- payments
+
+const METHODS = ["cash", "bank_transfer", "card", "other"] as const;
+
+export async function recordPayment(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase } = await requireTrainer();
+  const { t } = await getI18n();
+  const amount = money(form, "amount");
+  if (!amount) return { error: t.db["Enter an amount above zero"] };
+  const method = METHODS.find((m) => m === str(form, "method")) ?? "cash";
+  const { error } = await supabase.rpc("record_client_payment", {
+    p_client_id: str(form, "client_id"),
+    p_amount: amount,
+    p_paid_on: optional(form, "paid_on") ?? undefined,
+    p_method: method,
+    p_note: optional(form, "note") ?? undefined,
+  });
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  return { ok: t.payments.paymentSaved };
+}
+
+export async function addCharge(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase } = await requireTrainer();
+  const { t } = await getI18n();
+  const amount = money(form, "amount");
+  if (!amount) return { error: t.db["Enter an amount above zero"] };
+  const { error } = await supabase.rpc("add_client_charge", {
+    p_client_id: str(form, "client_id"),
+    p_amount: amount,
+    p_description: optional(form, "description"),
+    p_charged_on: optional(form, "charged_on") ?? undefined,
+    p_session_id: optional(form, "session_id") ?? undefined,
+  });
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  return { ok: t.payments.chargeSaved };
+}
+
+export async function voidMoneyEntry(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase } = await requireTrainer();
+  const { error } = await supabase.rpc("void_money_transaction", {
+    p_id: str(form, "id"),
+    p_reason: optional(form, "reason") ?? undefined,
+  });
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  return { ok: (await getI18n()).t.payments.voidedOk };
+}
+
+export async function updatePaymentSettings(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase, trainer } = await requireTrainer();
+  const { t } = await getI18n();
+  const { error } = await supabase
+    .from("trainers")
+    .update({ session_price: money(form, "session_price") })
+    .eq("id", trainer.id);
+  if (error) return { error: error.code === "23514" ? t.common.somethingWrong : await friendlyError(error) };
+  refresh();
+  return { ok: t.common.saved };
+}
