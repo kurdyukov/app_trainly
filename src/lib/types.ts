@@ -26,3 +26,14 @@ export type PaymentMethod = Database["public"]["Enums"]["payment_method"];
 
 export type SessionSeries = Tables["session_series"]["Row"];
 export type SeriesException = Tables["session_series_exceptions"]["Row"];
+
+export type Exercise = Tables["exercises"]["Row"];
+export type ExerciseKind = Database["public"]["Enums"]["exercise_kind"];
+export type MuscleGroup = Database["public"]["Enums"]["muscle_group"];
+export type TrainingPlan = Tables["training_plans"]["Row"];
+export type PlanWorkout = Tables["plan_workouts"]["Row"];
+export type PlanExercise = Tables["plan_exercises"]["Row"];
+export type SessionWorkout = Tables["session_workouts"]["Row"];
+export type WorkoutEntry = Tables["workout_entries"]["Row"];
+export type WorkoutSet = Tables["workout_sets"]["Row"];
+export type ExerciseProgress = Database["public"]["Views"]["exercise_progress"]["Row"];
