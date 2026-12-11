@@ -64,6 +64,24 @@ export async function setSessionStatus(_: ActionState, form: FormData): Promise<
   return { ok: t.session.updated };
 }
 
+export async function saveSessionNotes(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase, trainer } = await requireTrainer();
+  const { t } = await getI18n();
+  const id = str(form, "id");
+  const { error } = await supabase.from("training_sessions").update({ notes: optional(form, "notes") }).eq("id", id);
+  if (error) return { error: await friendlyError(error) };
+  // The private note lives in its own table, which clients cannot read.
+  const privateNote = optional(form, "private_note");
+  const { error: noteError } = privateNote
+    ? await supabase
+        .from("session_private_notes")
+        .upsert({ session_id: id, trainer_id: trainer.id, body: privateNote }, { onConflict: "session_id" })
+    : await supabase.from("session_private_notes").delete().eq("session_id", id);
+  if (noteError) return { error: await friendlyError(noteError) };
+  refresh();
+  return { ok: t.session.notesSaved };
+}
+
 // ----------------------------------------------------------------- clients
 
 function clientFields(form: FormData) {
@@ -71,6 +89,10 @@ function clientFields(form: FormData) {
     full_name: str(form, "full_name"),
     email: optional(form, "email")?.toLowerCase() ?? null,
     phone: optional(form, "phone"),
+    birth_date: optional(form, "birth_date"),
+    goals: optional(form, "goals"),
+    health_notes: optional(form, "health_notes"),
+    emergency_contact: optional(form, "emergency_contact"),
   };
 }
 
@@ -109,6 +131,27 @@ export async function setClientStatus(_: ActionState, form: FormData): Promise<A
   if (error) return { error: await friendlyError(error) };
   refresh();
   return { ok: (await getI18n()).t.common.saved };
+}
+
+export async function addClientNote(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase, trainer } = await requireTrainer();
+  const { t } = await getI18n();
+  const body = str(form, "body");
+  if (!body) return null;
+  const { error } = await supabase
+    .from("client_notes")
+    .insert({ trainer_id: trainer.id, client_id: str(form, "client_id"), body });
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  return { ok: t.clients.noteAdded };
+}
+
+export async function deleteClientNote(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase } = await requireTrainer();
+  const { error } = await supabase.from("client_notes").delete().eq("id", str(form, "id"));
+  if (error) return { error: await friendlyError(error) };
+  refresh();
+  return { ok: (await getI18n()).t.clients.noteDeleted };
 }
 
 export async function createInvite(_: ActionState, form: FormData): Promise<ActionState> {

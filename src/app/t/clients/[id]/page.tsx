@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Plus } from "lucide-react";
+import { Lock, Plus, Trash2 } from "lucide-react";
 import { requireTrainer } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import { fmtDateTime } from "@/lib/time";
@@ -10,11 +10,13 @@ import { SessionRow } from "@/components/session-row";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/input";
+import { ClientInfoCard } from "@/components/client-info";
 import { ClientFields } from "../client-fields";
 import { accountState } from "@/lib/client-state";
 import { InviteLink } from "./invite-link";
 import { MembershipCard, sortMemberships } from "@/components/membership-card";
-import { setClientStatus, updateClientCard } from "../../actions";
+import { addClientNote, deleteClientNote, setClientStatus, updateClientCard } from "../../actions";
 
 export default async function ClientPage({ params }: PageProps<"/t/clients/[id]">) {
   const { id } = await params;
@@ -22,13 +24,21 @@ export default async function ClientPage({ params }: PageProps<"/t/clients/[id]"
   const { t, locale } = await getI18n();
   const tz = trainer.timezone;
 
-  const [{ data: client }, { data: sessions }, { data: memberships }] = await Promise.all([
+  const now = new Date().toISOString();
+  const [{ data: client }, { data: sessions }, { data: memberships }, { data: notes }, { data: history }] = await Promise.all([
     supabase.from("clients").select("*").eq("id", id).maybeSingle(),
     supabase.from("training_sessions").select("*").eq("client_id", id).eq("status", "confirmed")
-      .gte("starts_at", new Date().toISOString()).order("starts_at").limit(10),
+      .gte("starts_at", now).order("starts_at").limit(10),
     supabase.from("client_package_balances").select("*").eq("client_id", id),
+    supabase.from("client_notes").select("*").eq("client_id", id).order("created_at", { ascending: false }),
+    supabase.from("training_sessions").select("*").eq("client_id", id)
+      .lt("starts_at", now).order("starts_at", { ascending: false }).limit(30),
   ]);
   if (!client) notFound();
+  const { data: privateNotes } = history?.length
+    ? await supabase.from("session_private_notes").select("session_id, body").in("session_id", history.map((s) => s.id))
+    : { data: [] };
+  const privateBySession = new Map((privateNotes ?? []).map((n) => [n.session_id, n.body]));
   const state = accountState(client);
   const active = client.status === "active";
   const sorted = sortMemberships(memberships ?? []);
@@ -38,6 +48,39 @@ export default async function ClientPage({ params }: PageProps<"/t/clients/[id]"
   return (
     <>
       <PageHeader title={client.full_name} backHref="/t/clients" />
+
+      <Section title={t.clients.info}>
+        <ClientInfoCard client={client} tz={tz} />
+      </Section>
+
+      <Section title={t.clients.privateNotes}>
+        <Card className="grid gap-3 p-4">
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3.5" /> {t.clients.privateNotesHint}</p>
+          <ActionForm action={addClientNote} resetOnSuccess className="gap-2">
+            <input type="hidden" name="client_id" value={client.id} />
+            <Textarea name="body" rows={2} maxLength={5000} placeholder={t.clients.newNote} aria-label={t.clients.newNote} required />
+            <SubmitButton size="sm" variant="secondary">{t.clients.addNote}</SubmitButton>
+          </ActionForm>
+          {notes?.length ? (
+            <ul className="grid gap-2">
+              {notes.map((n) => (
+                <li key={n.id} className="flex items-start gap-2 rounded-xl bg-muted p-3 text-sm">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs text-muted-foreground">{fmtDateTime(n.created_at, tz, locale)}</div>
+                    <div className="whitespace-pre-line break-words">{n.body}</div>
+                  </div>
+                  <ActionForm action={deleteClientNote} className="block">
+                    <input type="hidden" name="id" value={n.id} />
+                    <SubmitButton size="icon" variant="ghost" aria-label={t.common.delete}><Trash2 className="size-4" /></SubmitButton>
+                  </ActionForm>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t.clients.noNotes}</p>
+          )}
+        </Card>
+      </Section>
 
       <Section title={t.clients.invite.title}>
         <Card className="grid gap-3 p-4">
@@ -70,6 +113,40 @@ export default async function ClientPage({ params }: PageProps<"/t/clients/[id]"
           </div>
         ) : (
           <Empty>{t.clients.noUpcoming}</Empty>
+        )}
+      </Section>
+
+      <Section title={t.clients.history}>
+        {history?.length ? (
+          <div className="grid gap-2">
+            {history.map((s) => {
+              const privateNote = privateBySession.get(s.id);
+              return (
+                <SessionRow
+                  key={s.id}
+                  href={`/t/sessions/${s.id}`}
+                  startsAt={s.starts_at}
+                  endsAt={s.ends_at}
+                  tz={tz}
+                  showDay
+                  status={s.status}
+                  title={s.location ?? t.session.title}
+                  extra={
+                    s.notes || privateNote ? (
+                      <span className="grid gap-0.5">
+                        {s.notes ? <span className="line-clamp-2 whitespace-pre-line">{s.notes}</span> : null}
+                        {privateNote ? (
+                          <span className="flex items-start gap-1 line-clamp-2 whitespace-pre-line"><Lock className="mt-0.5 size-3 shrink-0" />{privateNote}</span>
+                        ) : null}
+                      </span>
+                    ) : null
+                  }
+                />
+              );
+            })}
+          </div>
+        ) : (
+          <Empty>{t.clients.noHistory}</Empty>
         )}
       </Section>
 

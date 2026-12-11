@@ -234,10 +234,14 @@ export type Database = {
       };
       clients: {
         Row: {
+          birth_date: string | null;
           created_at: string;
           deactivated_at: string | null;
           email: string | null;
+          emergency_contact: string | null;
           full_name: string;
+          goals: string | null;
+          health_notes: string | null;
           id: string;
           invite_expires_at: string | null;
           invite_token_hash: string | null;
@@ -251,10 +255,14 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          birth_date?: string | null;
           created_at?: string;
           deactivated_at?: string | null;
           email?: string | null;
+          emergency_contact?: string | null;
           full_name: string;
+          goals?: string | null;
+          health_notes?: string | null;
           id?: string;
           invite_expires_at?: string | null;
           invite_token_hash?: string | null;
@@ -267,10 +275,14 @@ export type Database = {
           user_id?: string | null;
         };
         Update: {
+          birth_date?: string | null;
           created_at?: string;
           deactivated_at?: string | null;
           email?: string | null;
+          emergency_contact?: string | null;
           full_name?: string;
+          goals?: string | null;
+          health_notes?: string | null;
           id?: string;
           invite_expires_at?: string | null;
           invite_token_hash?: string | null;
@@ -316,6 +328,39 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [];
+      };
+      session_private_notes: {
+        Row: {
+          body: string;
+          created_at: string;
+          session_id: string;
+          trainer_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          session_id: string;
+          trainer_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          session_id?: string;
+          trainer_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "session_private_notes_trainer_id_session_id_fkey";
+            columns: ["trainer_id", "session_id"];
+            isOneToOne: false;
+            referencedRelation: "training_sessions";
+            referencedColumns: ["trainer_id", "id"];
+          },
+        ];
       };
       trainers: {
         Row: {
@@ -802,6 +847,17 @@ export type Database = {
       };
       set_session_package: {
         Args: { p_package_id: string | null; p_session_id: string };
+        Returns: undefined;
+      };
+      update_my_client_info: {
+        Args: {
+          p_birth_date: string | null;
+          p_client_id: string;
+          p_emergency_contact: string | null;
+          p_goals: string | null;
+          p_health_notes: string | null;
+          p_phone: string | null;
+        };
         Returns: undefined;
       };
       withdraw_booking_request: { Args: { p_request_id: string }; Returns: undefined };

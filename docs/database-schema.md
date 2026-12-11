@@ -73,6 +73,7 @@ Logged-out visitors get nothing.
 | `trainers` | read, create own, edit own | read their trainer(s), while active |
 | `clients` | full control of own workspace's cards (not the login link or invite fields) | read own card only |
 | `client_notes` | full control | none |
+| `session_private_notes` | full control | none |
 | `training_types` | full control | read active types of their trainer |
 | `availability_rules`, `blocked_periods` | full control | none: clients see free slots only, through `get_available_slots`, without reasons |
 | `training_sessions` | read, create, edit; no delete | read own sessions only |
@@ -165,6 +166,23 @@ The view **`client_package_balances`** adds, per membership: `sessions_used`, `s
 ### Ready for payments
 
 `client_packages` keeps the price and currency of the sale. The money ledger (next step) will reference `client_packages.id` for "membership purchased" charges and `training_sessions.id` for sessions that are not covered. Payment status of a membership will be derived from that ledger, so it is not a column here.
+
+## Client information and notes
+
+Migration: [`supabase/migrations/20261211010000_client_profile_and_notes.sql`](../supabase/migrations/20261211010000_client_profile_and_notes.sql)
+
+| What | Where | Trainer | Client |
+|---|---|---|---|
+| Phone, email, birth date, goals, health and injuries, emergency contact | columns on `clients` | reads and edits | reads; edits phone, birth date, goals, health and emergency contact through `update_my_client_info()` |
+| Private notes about the client (dated list) | `client_notes` | full control | never sees them |
+| Session note for the client | `training_sessions.notes` | reads and edits | reads, in their session history |
+| Private session note (one per session) | `session_private_notes` | full control | never sees it |
+
+The private session note is a separate table because a client can read every column of their own sessions; Row Level Security works per row, so anything the client must not see cannot live on that row.
+
+| Function | Who | What it does |
+|---|---|---|
+| `update_my_client_info(client, phone, birth_date, goals, health_notes, emergency_contact)` | client | Updates only these fields of their own card. Empty text is stored as empty. |
 
 ## Not in the prototype yet
 

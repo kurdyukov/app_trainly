@@ -57,8 +57,10 @@ export function SubmitButton({
   size,
   name,
   value,
+  "aria-label": ariaLabel,
 }: {
   children: React.ReactNode;
+  "aria-label"?: string;
   className?: string;
   variant?: React.ComponentProps<typeof Button>["variant"];
   size?: React.ComponentProps<typeof Button>["size"];
@@ -67,7 +69,7 @@ export function SubmitButton({
 }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending} className={className} variant={variant} size={size} name={name} value={value}>
+    <Button type="submit" disabled={pending} className={className} variant={variant} size={size} name={name} value={value} aria-label={ariaLabel}>
       {pending ? <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : null}
       {children}
     </Button>

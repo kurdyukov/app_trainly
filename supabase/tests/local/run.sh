@@ -19,3 +19,6 @@ PGDATABASE=trainly_test bash "$here/20_concurrency_test.sh"
 
 fresh_db
 psql -d trainly_test -At -f "$here/30_memberships_test.sql" 2>&1 | grep -E "NOTICE|ERROR|PASSED"
+
+fresh_db
+psql -d trainly_test -At -f "$here/40_client_profile_test.sql" 2>&1 | grep -E "NOTICE|ERROR|PASSED"
