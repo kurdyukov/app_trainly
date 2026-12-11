@@ -189,6 +189,9 @@ export const ru: Messages = {
     changeTime: "Время и место",
     changeTimeOpen: "Изменить время, длительность или место",
     moved: "Тренировка перенесена",
+    movedNotified: "Тренировка перенесена. Клиент увидит новое время в приложении.",
+    clientNotified: "Клиент увидит изменение в приложении.",
+    moveClientHint: "Согласие клиента не нужно: новое время он увидит в приложении.",
     status: {
       confirmed: "Подтверждена",
       completed: "Проведена",
@@ -578,6 +581,16 @@ export const ru: Messages = {
     name: "Ваше имя",
     aboutMe: "Обо мне",
     aboutMeHint: "Ваш тренер видит эти данные. Они помогут ему спланировать тренировки.",
+    movedTitle: "Тренер перенёс тренировку",
+    movedSeriesTitle: "Тренер перенёс вашу постоянную тренировку",
+    movedWas: "Было",
+    movedNow: "Стало",
+    movedSeriesFrom: (date: string, n: number) => {
+      const m10 = n % 10, m100 = n % 100;
+      const word = m10 === 1 && m100 !== 11 ? "тренировка" : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? "тренировки" : "тренировок";
+      return `С ${date}, ${n} ${word}`;
+    },
+    gotIt: "Понятно",
   },
   db: {
     "Length must be 10 to 480 minutes": "Длительность должна быть от 10 до 480 минут.",

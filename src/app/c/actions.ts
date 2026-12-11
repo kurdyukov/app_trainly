@@ -75,3 +75,14 @@ export async function resetMyCalendarFeed(): Promise<ActionState> {
   revalidatePath("/c", "layout");
   return { ok: (await getI18n()).t.calendarSync.created };
 }
+
+/** "Got it" on a "your trainer moved a session" notice. */
+export async function markNoticesRead(_: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase } = await requireClient();
+  const ids = str(form, "ids").split(",").filter(Boolean);
+  if (!ids.length) return null;
+  const { error } = await supabase.rpc("mark_notifications_read", { p_ids: ids });
+  if (error) return { error: await friendlyError(error) };
+  revalidatePath("/c", "layout");
+  return null;
+}
