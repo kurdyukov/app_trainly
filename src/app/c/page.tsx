@@ -175,7 +175,6 @@ export default async function ClientHome({ searchParams }: PageProps<"/c">) {
                 showDay
                 title={s.location || t.session.title}
                 status={s.status}
-                extra={s.notes ? <span className="whitespace-pre-line text-foreground/80">{s.notes}</span> : null}
               />
             ))}
           </div>

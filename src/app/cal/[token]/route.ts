@@ -44,7 +44,6 @@ export async function GET(_request: Request, ctx: RouteContext<"/cal/[token]">) 
     updated: e.updated_at,
     title: feed.kind === "client" ? t.eventTitleClient(e.title) : e.title,
     location: e.location,
-    description: e.notes,
   }));
   const name = feed.kind === "client" ? t.calendarNameClient : t.calendarNameTrainer;
   const body = buildCalendar(name, events);

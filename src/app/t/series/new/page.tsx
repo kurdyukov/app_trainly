@@ -4,7 +4,7 @@ import { getI18n } from "@/lib/i18n/server";
 import { isoWeekday, isValidDate, today } from "@/lib/time";
 import { PageHeader, Empty } from "@/components/page-header";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { Input, NativeSelect } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
 import { createSeries } from "../../actions";
 
@@ -74,9 +74,6 @@ export default async function NewSeriesPage({ searchParams }: PageProps<"/t/seri
           <p className="-mt-2 text-xs text-muted-foreground">{t.series.endsOnHint}</p>
           <Field label={`${t.session.location} (${t.common.optional})`} htmlFor="location">
             <Input id="location" name="location" maxLength={200} defaultValue={q("location")} />
-          </Field>
-          <Field label={`${t.session.notes} (${t.common.optional})`} htmlFor="notes">
-            <Textarea id="notes" name="notes" rows={2} maxLength={5000} />
           </Field>
           <SubmitButton size="lg">{t.series.create}</SubmitButton>
         </ActionForm>

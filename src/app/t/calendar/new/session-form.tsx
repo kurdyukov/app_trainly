@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { Input, NativeSelect } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
 import { useI18n } from "@/lib/i18n/client";
 import { fmtMoney } from "@/lib/money";
@@ -283,9 +283,6 @@ export function SessionForm({
 
       <Field label={`${t.session.location} (${t.common.optional})`} htmlFor="location">
         <Input id="location" name="location" />
-      </Field>
-      <Field label={`${t.session.notes} (${t.common.optional})`} htmlFor="notes">
-        <Textarea id="notes" name="notes" rows={2} />
       </Field>
       <SubmitButton size="lg">{t.session.create}</SubmitButton>
     </ActionForm>
