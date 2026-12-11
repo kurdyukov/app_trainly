@@ -7,6 +7,7 @@ import { fmtDate, fmtDateTime, fmtDayOfInstant } from "@/lib/time";
 import { PageHeader, Section } from "@/components/page-header";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { MembershipCard } from "@/components/membership-card";
+import { ChargeStateBadge } from "@/components/money";
 import { ToastOnLoad } from "@/components/toast-on-load";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -24,10 +25,11 @@ export default async function MembershipPage({ params, searchParams }: PageProps
   const m = t.membership;
   const tz = trainer.timezone;
 
-  const [{ data: pkg }, { data: rows }] = await Promise.all([
+  const [{ data: pkg }, { data: rows }, { data: charge }] = await Promise.all([
     supabase.from("client_package_balances").select("*").eq("id", id).maybeSingle(),
     supabase.from("package_transactions").select("*, session:training_sessions(id, starts_at)")
       .eq("client_package_id", id).order("created_at", { ascending: false }),
+    supabase.from("money_charge_status").select("amount, currency, paid_amount, state").eq("client_package_id", id).maybeSingle(),
   ]);
   if (!pkg) notFound();
   const { data: client } = await supabase.from("clients").select("id, full_name").eq("id", pkg.client_id).maybeSingle();
@@ -45,6 +47,14 @@ export default async function MembershipPage({ params, searchParams }: PageProps
           <span>{m.startDate}: {date(pkg.purchased_on)}</span>
           {pkg.price != null ? <span>{m.price}: {fmtMoney(pkg.price, pkg.currency, locale)}</span> : null}
         </div>
+        {charge ? (
+          <Link href={`/t/clients/${pkg.client_id}/payments`} className="flex items-center gap-2 rounded-xl border border-border p-3 text-sm hover:bg-muted/50">
+            <span className="flex-1">
+              {t.payments.title}: {t.payments.paidOf(fmtMoney(charge.paid_amount, charge.currency, locale), fmtMoney(charge.amount, charge.currency, locale))}
+            </span>
+            <ChargeStateBadge state={charge.state} />
+          </Link>
+        ) : null}
         {pkg.note ? <div className="rounded-xl bg-muted p-3 text-sm">{pkg.note}</div> : null}
       </div>
 
@@ -119,6 +129,7 @@ export default async function MembershipPage({ params, searchParams }: PageProps
               <ActionForm action={cancelMembership}>
                 <input type="hidden" name="id" value={pkg.id} />
                 <p className="text-sm text-muted-foreground">{m.cancelHint}</p>
+                {charge ? <p className="text-sm text-muted-foreground">{m.cancelChargeHint}</p> : null}
                 <Input name="note" placeholder={`${m.adjustNote} (${t.common.optional})`} />
                 <SubmitButton variant="destructive">{m.cancelMembership}</SubmitButton>
               </ActionForm>

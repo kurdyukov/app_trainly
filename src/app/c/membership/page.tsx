@@ -4,6 +4,9 @@ import { fmtDateTime } from "@/lib/time";
 import { PageHeader, Section, Empty } from "@/components/page-header";
 import { MembershipCard, sortMemberships } from "@/components/membership-card";
 import { Card } from "@/components/ui/card";
+import { BalanceCard, ChargeStateBadge, ledgerLabel } from "@/components/money";
+import { fmtMoney } from "@/lib/money";
+import { fmtDate } from "@/lib/time";
 
 // Client portal: My Membership. Read-only; balances come from the ledger.
 export default async function MyMembershipPage() {
@@ -12,7 +15,7 @@ export default async function MyMembershipPage() {
   const m = t.membership;
   const tz = trainer.timezone;
 
-  const [{ data: memberships }, { data: uses }] = await Promise.all([
+  const [{ data: memberships }, { data: uses }, { data: balances }, { data: money }, { data: charges }] = await Promise.all([
     supabase.from("client_package_balances").select("*").eq("client_id", client.id),
     supabase.from("package_transactions")
       .select("id, kind, sessions_delta, client_package_id, session_id, session_status, session:training_sessions(starts_at)")
@@ -20,7 +23,18 @@ export default async function MyMembershipPage() {
       .in("kind", ["session_used", "session_returned"])
       .order("created_at", { ascending: false })
       .limit(60),
+    supabase.from("client_money_balances").select("*").eq("client_id", client.id),
+    supabase.from("money_transactions")
+      .select("id, kind, amount, currency, occurred_on, source, method, description, note, package:client_packages(name), session:training_sessions(starts_at)")
+      .eq("client_id", client.id)
+      .is("voided_at", null)
+      .order("occurred_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(20),
+    supabase.from("money_charge_status").select("id, state").eq("client_id", client.id),
   ]);
+  const chargeState = new Map((charges ?? []).map((c) => [c.id, c.state]));
+  const moneyLabels = await Promise.all((money ?? []).map((r) => ledgerLabel(r, tz)));
 
   const sorted = sortMemberships(memberships ?? []);
   const current = sorted.filter((x) => x.state === "active" || x.state === "upcoming");
@@ -69,6 +83,32 @@ export default async function MyMembershipPage() {
               </div>
             ))}
           </Card>
+        </Section>
+      ) : null}
+
+      {money?.length ? (
+        <Section title={t.payments.title}>
+          <div className="grid gap-2">
+            <BalanceCard balances={balances ?? []} currency={trainer.currency} />
+            <Card className="divide-y divide-border">
+              {money.map((r, i) => (
+                <div key={r.id} className="flex items-start gap-3 p-3 text-sm">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-medium">{moneyLabels[i]}</div>
+                    <div className="text-xs text-muted-foreground">{fmtDate(r.occurred_on, locale, { day: "numeric", month: "short", year: "numeric" })}</div>
+                    {r.note ? <div className="text-xs text-muted-foreground">{r.note}</div> : null}
+                  </div>
+                  <div className="grid justify-items-end gap-1">
+                    <div className={`font-semibold tabular-nums ${r.kind === "payment" ? "text-emerald-700 dark:text-emerald-400" : ""}`}>
+                      {r.kind === "payment" ? "+" : "−"}{fmtMoney(r.amount, r.currency, locale)}
+                    </div>
+                    {chargeState.get(r.id) ? <ChargeStateBadge state={chargeState.get(r.id)!} /> : null}
+                  </div>
+                </div>
+              ))}
+            </Card>
+            <p className="px-1 text-xs text-muted-foreground">{t.payments.clientHint}</p>
+          </div>
         </Section>
       ) : null}
 

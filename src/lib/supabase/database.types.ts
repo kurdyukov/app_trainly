@@ -380,6 +380,7 @@ export type Database = {
           no_show_deducts: boolean;
           phone: string | null;
           request_hold_hours: number;
+          session_price: number | null;
           slot_interval_minutes: number;
           timezone: string;
           updated_at: string;
@@ -403,6 +404,7 @@ export type Database = {
           no_show_deducts?: boolean;
           phone?: string | null;
           request_hold_hours?: number;
+          session_price?: number | null;
           slot_interval_minutes?: number;
           timezone?: string;
           updated_at?: string;
@@ -425,6 +427,7 @@ export type Database = {
           no_show_deducts?: boolean;
           phone?: string | null;
           request_hold_hours?: number;
+          session_price?: number | null;
           slot_interval_minutes?: number;
           timezone?: string;
           updated_at?: string;
@@ -753,6 +756,98 @@ export type Database = {
           },
         ];
       };
+      money_transactions: {
+        Row: {
+          amount: number;
+          auto_voided: boolean;
+          client_id: string;
+          client_package_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          description: string | null;
+          id: string;
+          is_auto: boolean;
+          kind: Database["public"]["Enums"]["money_transaction_kind"];
+          method: Database["public"]["Enums"]["payment_method"] | null;
+          note: string | null;
+          occurred_on: string;
+          session_id: string | null;
+          source: Database["public"]["Enums"]["charge_source"] | null;
+          trainer_id: string;
+          void_reason: string | null;
+          voided_at: string | null;
+          voided_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          auto_voided?: boolean;
+          client_id: string;
+          client_package_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency: string;
+          description?: string | null;
+          id?: string;
+          is_auto?: boolean;
+          kind: Database["public"]["Enums"]["money_transaction_kind"];
+          method?: Database["public"]["Enums"]["payment_method"] | null;
+          note?: string | null;
+          occurred_on: string;
+          session_id?: string | null;
+          source?: Database["public"]["Enums"]["charge_source"] | null;
+          trainer_id: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Update: {
+          amount?: number;
+          auto_voided?: boolean;
+          client_id?: string;
+          client_package_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          description?: string | null;
+          id?: string;
+          is_auto?: boolean;
+          kind?: Database["public"]["Enums"]["money_transaction_kind"];
+          method?: Database["public"]["Enums"]["payment_method"] | null;
+          note?: string | null;
+          occurred_on?: string;
+          session_id?: string | null;
+          source?: Database["public"]["Enums"]["charge_source"] | null;
+          trainer_id?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "money_transactions_trainer_id_client_id_fkey";
+            columns: ["trainer_id", "client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["trainer_id", "id"];
+          },
+          {
+            foreignKeyName: "money_transactions_trainer_id_client_id_client_package_id_fkey";
+            columns: ["trainer_id", "client_id", "client_package_id"];
+            isOneToOne: false;
+            referencedRelation: "client_packages";
+            referencedColumns: ["trainer_id", "client_id", "id"];
+          },
+          {
+            foreignKeyName: "money_transactions_trainer_id_session_id_fkey";
+            columns: ["trainer_id", "session_id"];
+            isOneToOne: false;
+            referencedRelation: "training_sessions";
+            referencedColumns: ["trainer_id", "id"];
+          },
+        ];
+      };
     };
     Views: {
       client_package_balances: {
@@ -785,9 +880,52 @@ export type Database = {
           },
         ];
       };
+      client_money_balances: {
+        Row: {
+          balance: number;
+          charged: number;
+          client_id: string;
+          currency: string;
+          last_payment_on: string | null;
+          paid: number;
+          trainer_id: string;
+        };
+        Relationships: [];
+      };
+      money_charge_status: {
+        Row: {
+          amount: number;
+          client_id: string;
+          client_package_id: string | null;
+          created_at: string;
+          currency: string;
+          description: string | null;
+          id: string;
+          is_auto: boolean;
+          occurred_on: string;
+          open_amount: number;
+          paid_amount: number;
+          session_id: string | null;
+          source: Database["public"]["Enums"]["charge_source"];
+          state: "paid" | "partly_paid" | "unpaid";
+          trainer_id: string;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       accept_client_invite: { Args: { p_token: string }; Returns: string };
+      add_client_charge: {
+        Args: {
+          p_amount: number;
+          p_charged_on?: string;
+          p_client_id: string;
+          p_description: string | null;
+          p_note?: string;
+          p_session_id?: string;
+        };
+        Returns: string;
+      };
       adjust_client_package: {
         Args: { p_note: string; p_package_id: string; p_sessions: number };
         Returns: undefined;
@@ -828,6 +966,16 @@ export type Database = {
           starts_at: string;
         }[];
       };
+      record_client_payment: {
+        Args: {
+          p_amount: number;
+          p_client_id: string;
+          p_method?: Database["public"]["Enums"]["payment_method"];
+          p_note?: string;
+          p_paid_on?: string;
+        };
+        Returns: string;
+      };
       reject_booking_request: {
         Args: { p_note?: string; p_request_id: string };
         Returns: undefined;
@@ -860,6 +1008,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      void_money_transaction: { Args: { p_id: string; p_reason?: string }; Returns: undefined };
       withdraw_booking_request: { Args: { p_request_id: string }; Returns: undefined };
     };
     Enums: {
@@ -868,7 +1017,9 @@ export type Database = {
       booking_request_kind: "new" | "change";
       booking_request_status: "pending" | "approved" | "rejected" | "expired" | "withdrawn";
       cancelled_by: "trainer" | "client";
+      charge_source: "membership" | "session" | "manual";
       client_status: "active" | "inactive";
+      money_transaction_kind: "charge" | "payment";
       package_transaction_kind:
         | "purchase"
         | "session_used"
@@ -876,6 +1027,7 @@ export type Database = {
         | "adjustment"
         | "expiry_change"
         | "cancellation";
+      payment_method: "cash" | "bank_transfer" | "card" | "other";
       session_origin: "trainer" | "client_auto_booking" | "request_approval";
       session_status: "confirmed" | "completed" | "cancelled" | "no_show";
     };
@@ -998,8 +1150,11 @@ export const Constants = {
       booking_request_kind: ["new", "change"],
       booking_request_status: ["pending", "approved", "rejected", "expired", "withdrawn"],
       cancelled_by: ["trainer", "client"],
+      charge_source: ["membership", "session", "manual"],
       client_status: ["active", "inactive"],
+      money_transaction_kind: ["charge", "payment"],
       package_transaction_kind: ["purchase", "session_used", "session_returned", "adjustment", "expiry_change", "cancellation"],
+      payment_method: ["cash", "bank_transfer", "card", "other"],
       session_origin: ["trainer", "client_auto_booking", "request_approval"],
       session_status: ["confirmed", "completed", "cancelled", "no_show"],
     },

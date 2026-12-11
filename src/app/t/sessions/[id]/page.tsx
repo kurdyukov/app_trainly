@@ -11,7 +11,9 @@ import { Card } from "@/components/ui/card";
 import { Lock } from "lucide-react";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
-import { saveSessionNotes, setSessionMembership, setSessionStatus } from "../../actions";
+import { fmtMoney } from "@/lib/money";
+import { ChargeStateBadge } from "@/components/money";
+import { addCharge, saveSessionNotes, setSessionMembership, setSessionStatus, voidMoneyEntry } from "../../actions";
 
 export default async function SessionPage({ params, searchParams }: PageProps<"/t/sessions/[id]">) {
   const { id } = await params;
@@ -20,11 +22,13 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
   const { t, locale } = await getI18n();
   const tz = trainer.timezone;
 
-  const [{ data: s }, { data: change }, { data: ledger }, { data: privateNote }] = await Promise.all([
+  const [{ data: s }, { data: change }, { data: ledger }, { data: privateNote }, { data: charges }, { data: chargeStatus }] = await Promise.all([
     supabase.from("training_sessions").select("*, client:clients(id, full_name, phone, email)").eq("id", id).maybeSingle(),
     supabase.from("booking_requests").select("requested_starts_at").eq("session_id", id).eq("status", "pending").maybeSingle(),
     supabase.from("package_transactions").select("client_package_id, sessions_delta").eq("session_id", id),
     supabase.from("session_private_notes").select("body").eq("session_id", id).maybeSingle(),
+    supabase.from("money_transactions").select("id, amount, currency, voided_at, auto_voided").eq("session_id", id).eq("kind", "charge"),
+    supabase.from("money_charge_status").select("id, state").eq("session_id", id).maybeSingle(),
   ]);
   if (!s) notFound();
   const past = new Date(s.starts_at) < new Date();
@@ -42,6 +46,9 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
     ? await supabase.from("client_package_balances").select("*").eq("client_id", s.client_id).order("expires_on")
     : { data: null };
   const used = memberships?.find((m) => m.id === usedPackageId) ?? null;
+  const liveCharge = (charges ?? []).find((c) => !c.voided_at) ?? null;
+  const waived = !liveCharge && (charges ?? []).some((c) => c.voided_at && !c.auto_voided);
+  const showPayment = !!liveCharge || (deducts && !usedPackageId);
   const choices = (memberships ?? []).filter((m) => m.state !== "cancelled" && (m.sessions_left > 0 || m.id === usedPackageId));
 
   return (
@@ -124,6 +131,43 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
                 <SubmitButton size="sm" variant="secondary">{t.common.save}</SubmitButton>
               </ActionForm>
             ) : null}
+          </Card>
+        </Section>
+      ) : null}
+
+      {showPayment ? (
+        <Section title={t.payments.sessionTitle}>
+          <Card className="grid gap-3 p-4 text-sm">
+            {liveCharge ? (
+              <>
+                <div className="flex items-center gap-2">
+                  <span className="flex-1 font-medium">{t.payments.sessionCharged(fmtMoney(liveCharge.amount, liveCharge.currency, locale))}</span>
+                  {chargeStatus ? <ChargeStateBadge state={chargeStatus.state} /> : null}
+                </div>
+                {s.client ? <Link href={`/t/clients/${s.client.id}/payments`} className="text-xs text-primary">{t.payments.seeAll}</Link> : null}
+                <details>
+                  <summary className="cursor-pointer text-xs text-muted-foreground">{t.payments.voidCharge}…</summary>
+                  <ActionForm action={voidMoneyEntry} className="mt-2 gap-2">
+                    <input type="hidden" name="id" value={liveCharge.id} />
+                    <p className="text-xs text-muted-foreground">{t.payments.voidHint}</p>
+                    <Input name="reason" placeholder={t.payments.voidReason} aria-label={t.payments.voidReason} maxLength={500} />
+                    <SubmitButton size="sm" variant="outline">{t.payments.voidCharge}</SubmitButton>
+                  </ActionForm>
+                </details>
+              </>
+            ) : (
+              <>
+                <div className="text-xs text-muted-foreground">{waived ? t.payments.sessionWaived : t.payments.sessionNoPrice}</div>
+                <ActionForm action={addCharge} className="gap-2">
+                  <input type="hidden" name="client_id" value={s.client_id} />
+                  <input type="hidden" name="session_id" value={s.id} />
+                  <Field label={t.payments.amount(trainer.currency)} htmlFor="charge-amount">
+                    <Input id="charge-amount" name="amount" inputMode="decimal" defaultValue={trainer.session_price ?? ""} required />
+                  </Field>
+                  <SubmitButton size="sm" variant="secondary">{t.payments.chargeSession}</SubmitButton>
+                </ActionForm>
+              </>
+            )}
           </Card>
         </Section>
       ) : null}
