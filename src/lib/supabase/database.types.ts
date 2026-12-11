@@ -3,6 +3,291 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      exercises: {
+        Row: {
+          archived: boolean;
+          created_at: string;
+          id: string;
+          kind: Database["public"]["Enums"]["exercise_kind"];
+          muscle_group: Database["public"]["Enums"]["muscle_group"];
+          name: string;
+          name_cs: string | null;
+          name_ru: string | null;
+          trainer_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived?: boolean;
+          created_at?: string;
+          id?: string;
+          kind?: Database["public"]["Enums"]["exercise_kind"];
+          muscle_group?: Database["public"]["Enums"]["muscle_group"];
+          name: string;
+          name_cs?: string | null;
+          name_ru?: string | null;
+          trainer_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          archived?: boolean;
+          created_at?: string;
+          id?: string;
+          kind?: Database["public"]["Enums"]["exercise_kind"];
+          muscle_group?: Database["public"]["Enums"]["muscle_group"];
+          name?: string;
+          name_cs?: string | null;
+          name_ru?: string | null;
+          trainer_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      training_plans: {
+        Row: {
+          client_id: string;
+          created_at: string;
+          ended_on: string | null;
+          goal: string | null;
+          id: string;
+          is_active: boolean;
+          name: string;
+          started_on: string;
+          trainer_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          created_at?: string;
+          ended_on?: string | null;
+          goal?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          started_on?: string;
+          trainer_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          client_id?: string;
+          created_at?: string;
+          ended_on?: string | null;
+          goal?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          started_on?: string;
+          trainer_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "training_plans_trainer_id_client_id_fkey";
+            columns: ["trainer_id", "client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["trainer_id", "id"];
+          },
+        ];
+      };
+      plan_workouts: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          plan_id: string;
+          position: number;
+          trainer_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name: string;
+          plan_id: string;
+          position?: number;
+          trainer_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+          plan_id?: string;
+          position?: number;
+          trainer_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      plan_exercises: {
+        Row: {
+          created_at: string;
+          exercise_id: string;
+          id: string;
+          note: string | null;
+          position: number;
+          target_reps: number | null;
+          target_seconds: number | null;
+          target_sets: number;
+          target_weight: number | null;
+          trainer_id: string;
+          updated_at: string;
+          workout_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          exercise_id: string;
+          id?: string;
+          note?: string | null;
+          position?: number;
+          target_reps?: number | null;
+          target_seconds?: number | null;
+          target_sets?: number;
+          target_weight?: number | null;
+          trainer_id: string;
+          updated_at?: string;
+          workout_id: string;
+        };
+        Update: {
+          created_at?: string;
+          exercise_id?: string;
+          id?: string;
+          note?: string | null;
+          position?: number;
+          target_reps?: number | null;
+          target_seconds?: number | null;
+          target_sets?: number;
+          target_weight?: number | null;
+          trainer_id?: string;
+          updated_at?: string;
+          workout_id?: string;
+        };
+        Relationships: [];
+      };
+      session_workouts: {
+        Row: {
+          client_id: string;
+          created_at: string;
+          id: string;
+          name: string | null;
+          plan_workout_id: string | null;
+          session_id: string;
+          trainer_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          created_at?: string;
+          id?: string;
+          name?: string | null;
+          plan_workout_id?: string | null;
+          session_id: string;
+          trainer_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          client_id?: string;
+          created_at?: string;
+          id?: string;
+          name?: string | null;
+          plan_workout_id?: string | null;
+          session_id?: string;
+          trainer_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      workout_entries: {
+        Row: {
+          created_at: string;
+          exercise_id: string;
+          id: string;
+          note: string | null;
+          position: number;
+          session_workout_id: string;
+          target_reps: number | null;
+          target_seconds: number | null;
+          target_sets: number | null;
+          target_weight: number | null;
+          trainer_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          exercise_id: string;
+          id?: string;
+          note?: string | null;
+          position?: number;
+          session_workout_id: string;
+          target_reps?: number | null;
+          target_seconds?: number | null;
+          target_sets?: number | null;
+          target_weight?: number | null;
+          trainer_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          exercise_id?: string;
+          id?: string;
+          note?: string | null;
+          position?: number;
+          session_workout_id?: string;
+          target_reps?: number | null;
+          target_seconds?: number | null;
+          target_sets?: number | null;
+          target_weight?: number | null;
+          trainer_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      workout_sets: {
+        Row: {
+          created_at: string;
+          done: boolean;
+          entry_id: string;
+          id: string;
+          reps: number | null;
+          seconds: number | null;
+          set_no: number;
+          trainer_id: string;
+          updated_at: string;
+          weight_kg: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          done?: boolean;
+          entry_id: string;
+          id?: string;
+          reps?: number | null;
+          seconds?: number | null;
+          set_no: number;
+          trainer_id: string;
+          updated_at?: string;
+          weight_kg?: number | null;
+        };
+        Update: {
+          created_at?: string;
+          done?: boolean;
+          entry_id?: string;
+          id?: string;
+          reps?: number | null;
+          seconds?: number | null;
+          set_no?: number;
+          trainer_id?: string;
+          updated_at?: string;
+          weight_kg?: number | null;
+        };
+        Relationships: [];
+      };
       availability_rules: {
         Row: {
           created_at: string;
@@ -1052,6 +1337,24 @@ export type Database = {
       };
     };
     Views: {
+      exercise_progress: {
+        Row: {
+          client_id: string;
+          entry_id: string;
+          est_1rm: number | null;
+          exercise_id: string;
+          max_reps: number | null;
+          max_seconds: number | null;
+          max_weight: number | null;
+          reps_at_max: number | null;
+          session_id: string;
+          sets_done: number;
+          starts_at: string;
+          total_reps: number;
+          volume: number;
+        };
+        Relationships: [];
+      };
       client_package_balances: {
         Row: {
           cancelled_at: string | null;
@@ -1116,6 +1419,9 @@ export type Database = {
       };
     };
     Functions: {
+      add_workout_exercise: { Args: { p_exercise_id: string; p_session_workout_id: string }; Returns: string };
+      copy_training_plan: { Args: { p_client_id: string; p_plan_id: string }; Returns: string };
+      start_session_workout: { Args: { p_plan_workout_id?: string; p_session_id: string }; Returns: string };
       accept_client_invite: { Args: { p_token: string }; Returns: string };
       add_client_charge: {
         Args: {
@@ -1288,6 +1594,8 @@ export type Database = {
       cancelled_by: "trainer" | "client";
       charge_source: "membership" | "session" | "manual";
       client_status: "active" | "inactive";
+      exercise_kind: "weight_reps" | "reps" | "time";
+      muscle_group: "legs" | "glutes" | "back" | "chest" | "shoulders" | "arms" | "core" | "full_body" | "cardio";
       money_transaction_kind: "charge" | "payment";
       package_transaction_kind:
         | "purchase"
@@ -1421,6 +1729,8 @@ export const Constants = {
       cancelled_by: ["trainer", "client"],
       charge_source: ["membership", "session", "manual"],
       client_status: ["active", "inactive"],
+      exercise_kind: ["weight_reps", "reps", "time"],
+      muscle_group: ["legs", "glutes", "back", "chest", "shoulders", "arms", "core", "full_body", "cardio"],
       money_transaction_kind: ["charge", "payment"],
       package_transaction_kind: ["purchase", "session_used", "session_returned", "adjustment", "expiry_change", "cancellation"],
       payment_method: ["cash", "bank_transfer", "card", "other"],

@@ -13,6 +13,7 @@ import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/input";
 import { ClientInfoCard, ClientStats, sessionsDoneQuery } from "@/components/client-info";
 import { ClientFields } from "../client-fields";
+import { ClientTrainingCard } from "@/components/training/client-training-card";
 import { accountState } from "@/lib/client-state";
 import { InviteLink } from "./invite-link";
 import { MembershipCard, sortMemberships } from "@/components/membership-card";
@@ -66,6 +67,8 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/t
           <ClientInfoCard client={client} tz={tz} />
         </div>
       </Section>
+
+      <ClientTrainingCard supabase={supabase} clientId={client.id} />
 
       <Section title={t.payments.title}>
         <BalanceCard balances={balances ?? []} currency={trainer.currency} href={`/t/clients/${client.id}/payments`} />

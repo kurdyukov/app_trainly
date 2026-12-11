@@ -15,6 +15,7 @@ import { Input, NativeSelect } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
 import { fmtMoney } from "@/lib/money";
 import { ChargeStateBadge } from "@/components/money";
+import { SessionWorkout } from "@/components/training/session-workout";
 import { addCharge, changeSessionTime, setSessionMembership, setSessionStatus, voidMoneyEntry } from "../../actions";
 
 export default async function SessionPage({ params, searchParams }: PageProps<"/t/sessions/[id]">) {
@@ -105,6 +106,8 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
           {t.session.pendingChange(fmtDateTime(change.requested_starts_at, tz, locale))}
         </Link>
       ) : null}
+
+      <SessionWorkout supabase={supabase} session={s} />
 
       {s.status === "confirmed" && !past ? (
         <Section title={t.session.changeTime}>
