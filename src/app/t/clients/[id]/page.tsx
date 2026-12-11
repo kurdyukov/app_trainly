@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/input";
-import { ClientInfoCard } from "@/components/client-info";
+import { ClientInfoCard, ClientStats, sessionsDoneQuery } from "@/components/client-info";
 import { ClientFields } from "../client-fields";
 import { accountState } from "@/lib/client-state";
 import { InviteLink } from "./invite-link";
@@ -40,10 +40,11 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/t
       .lt("starts_at", now).order("starts_at", { ascending: false }).limit(30),
     supabase.from("client_money_balances").select("*").eq("client_id", id),
   ]);
-  const [{ data: allSeries }, { data: confirmed }] = await Promise.all([
+  const [{ data: allSeries }, { data: confirmed }, { count: sessionsDone }] = await Promise.all([
     supabase.from("session_series").select("*").eq("client_id", id).order("weekday").order("start_time"),
     supabase.from("training_sessions").select("starts_at").eq("client_id", id).eq("status", "confirmed")
       .order("starts_at").limit(300),
+    sessionsDoneQuery(supabase, id, now),
   ]);
   const series = (allSeries ?? []).filter((x) => !seriesIsOver(x, tz));
   const coverage = membershipCoverage(confirmed ?? [], memberships ?? [], tz);
@@ -60,7 +61,10 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/t
       <PageHeader title={client.full_name} backHref="/t/clients" />
 
       <Section title={t.clients.info}>
-        <ClientInfoCard client={client} tz={tz} />
+        <div className="grid gap-2">
+          <ClientStats client={client} sessionsDone={sessionsDone ?? 0} />
+          <ClientInfoCard client={client} tz={tz} />
+        </div>
       </Section>
 
       <Section title={t.payments.title}>

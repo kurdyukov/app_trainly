@@ -7,7 +7,7 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
-import { ClientInfoFields } from "@/components/client-info";
+import { ClientInfoFields, ClientStats, sessionsDoneQuery } from "@/components/client-info";
 import { CalendarFeed } from "@/components/calendar-feed";
 import { siteOrigin } from "@/lib/origin";
 import { resetMyCalendarFeed, updateMyInfo, updateMyName } from "../actions";
@@ -15,9 +15,10 @@ import { resetMyCalendarFeed, updateMyInfo, updateMyName } from "../actions";
 export default async function ProfilePage() {
   const { supabase, user, trainer, client } = await requireClient();
   const { t } = await getI18n();
-  const [{ data: profile }, { data: feed }] = await Promise.all([
+  const [{ data: profile }, { data: feed }, { count: sessionsDone }] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle(),
     supabase.from("calendar_feeds").select("token").eq("client_id", client.id).maybeSingle(),
+    sessionsDoneQuery(supabase, client.id, new Date().toISOString()),
   ]);
   const feedUrl = feed ? `${await siteOrigin()}/cal/${feed.token}.ics` : null;
 
@@ -41,6 +42,9 @@ export default async function ProfilePage() {
       </Section>
       <Section title={t.client.aboutMe}>
         <p className="mb-3 text-sm text-muted-foreground">{t.client.aboutMeHint}</p>
+        <div className="mb-4">
+          <ClientStats client={client} sessionsDone={sessionsDone ?? 0} />
+        </div>
         <ActionForm action={updateMyInfo}>
           <ClientInfoFields info={client} />
           <SubmitButton>{t.common.save}</SubmitButton>

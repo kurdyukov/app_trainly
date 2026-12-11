@@ -174,6 +174,7 @@ Migration: [`supabase/migrations/20261211010000_client_profile_and_notes.sql`](.
 | What | Where | Trainer | Client |
 |---|---|---|---|
 | Phone, email, birth date, goals, health and injuries, emergency contact | columns on `clients` | reads and edits | reads; edits phone, birth date, goals, health and emergency contact through `update_my_client_info()` |
+| Start weight (kg), height (cm), target weight (kg) ([`20261216010000_client_body_basics.sql`](../supabase/migrations/20261216010000_client_body_basics.sql)) | columns on `clients` | reads and edits | reads; edits through `update_my_client_info()` |
 | Private notes about the client (dated list) | `client_notes` | full control | never sees them |
 | Session note for the client | `training_sessions.notes` | reads and edits | reads, in their session history |
 | Private session note (one per session) | `session_private_notes` | full control | never sees it |
@@ -182,7 +183,9 @@ The private session note is a separate table because a client can read every col
 
 | Function | Who | What it does |
 |---|---|---|
-| `update_my_client_info(client, phone, birth_date, goals, health_notes, emergency_contact)` | client | Updates only these fields of their own card. Empty text is stored as empty. |
+| `update_my_client_info(client, phone, birth_date, goals, health_notes, emergency_contact, start_weight_kg, height_cm, target_weight_kg)` | client | Updates only these fields of their own card. Empty text is stored as empty. |
+
+The profile's stats row (sessions done, BMI, start weight) is computed in the app: BMI from start weight and height, sessions done as sessions marked completed plus confirmed sessions that are already over.
 
 ## Payments and debts
 

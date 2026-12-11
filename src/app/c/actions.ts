@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireClient, requireUser } from "@/lib/auth";
 import { friendlyError, isSlotGone } from "@/lib/errors";
 import { getI18n } from "@/lib/i18n/server";
+import { decimalField } from "@/lib/body";
 import type { ActionState } from "@/lib/types";
 
 const str = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
@@ -62,6 +63,9 @@ export async function updateMyInfo(_: ActionState, form: FormData): Promise<Acti
     p_goals: str(form, "goals") || null,
     p_health_notes: str(form, "health_notes") || null,
     p_emergency_contact: str(form, "emergency_contact") || null,
+    p_start_weight_kg: decimalField(form, "start_weight_kg"),
+    p_height_cm: decimalField(form, "height_cm"),
+    p_target_weight_kg: decimalField(form, "target_weight_kg"),
   });
   if (error) return { error: await friendlyError(error) };
   revalidatePath("/c", "layout");

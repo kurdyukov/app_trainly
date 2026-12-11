@@ -64,6 +64,8 @@ insert into public.session_private_notes (session_id, trainer_id, body)
   on conflict (session_id) do update set body = excluded.body, trainer_id = excluded.trainer_id;
 select t.check((select body from public.session_private_notes where session_id = t.id('s1')) like '%step-ups', 'trainer updates private session note');
 update public.training_sessions set notes = 'Great squats, try 5 kg more next time' where id = t.id('s1');
+update public.clients set start_weight_kg = 95.5, height_cm = 172 where id = t.id('c2');
+select t.check((select height_cm from public.clients where id = t.id('c2')) = 172, 'trainer sets height and start weight');
 
 -- Invite and link the two clients
 reset role;
@@ -99,6 +101,12 @@ select t.check((select full_name from public.clients where id = t.id('c1')) = 'C
 select t.expect_error($$select public.update_my_client_info(t.id('c2'), null, null, 'hijack', null, null)$$, 'client updates another client''s card');
 select t.expect_error($$select public.update_my_client_info(t.id('c1'), null, current_date + 1, null, null, null)$$, 'birth date in the future');
 
+-- Body basics: start weight, height, target weight
+select public.update_my_client_info(t.id('c1'), '+420 777', '1991-06-02', 'Half marathon in April', null, 'Jana +420 111', 120, 180, 90);
+select t.check((select (start_weight_kg, height_cm, target_weight_kg) = (120.0, 180.0, 90.0) from public.clients where id = t.id('c1')), 'client saves start weight, height and target weight');
+select t.expect_error($$select public.update_my_client_info(t.id('c1'), null, null, null, null, null, 5, 180, 90)$$, 'start weight out of range');
+select t.expect_error($$select public.update_my_client_info(t.id('c1'), null, null, null, null, null, 80, 400, 70)$$, 'height out of range');
+
 -- ===== Client 2 sees only their own card
 select set_config('request.jwt.claim.sub','cccccccc-0000-0000-0000-000000000002',false);
 select t.check((select count(*) from public.clients where id = t.id('c1')) = 0, 'client 2 cannot read client 1''s card');
@@ -111,6 +119,7 @@ select t.expect_error($$select public.update_my_client_info(t.id('c1'), null, nu
 -- ===== Trainer A still sees everything, and the private note goes with the session
 select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-000000000001',false);
 select t.check((select goals from public.clients where id = t.id('c1')) = 'Half marathon in April', 'trainer sees what the client wrote');
+select t.check((select target_weight_kg from public.clients where id = t.id('c1')) = 90, 'trainer sees the client''s target weight');
 select t.check((select count(*) from public.client_notes where client_id = t.id('c1')) = 1, 'trainer reads private client notes');
 delete from public.session_private_notes where session_id = t.id('s1');
 select t.check((select count(*) from public.session_private_notes) = 0, 'trainer clears a private session note');
