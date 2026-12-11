@@ -25,7 +25,7 @@ export async function PlanView({
   const { t, locale } = await getI18n();
   const { plan, workouts } = data;
   return (
-    <Card className="grid gap-3 p-4">
+    <Card className="grid min-w-0 grid-cols-1 gap-3 p-4">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="text-base font-semibold">{plan.name}</div>
@@ -37,11 +37,11 @@ export async function PlanView({
         {action}
       </div>
       {workouts.length ? (
-        <ol className="grid gap-3">
+        <ol className="grid grid-cols-1 gap-3">
           {workouts.map((w, i) => {
             const next = w.id === nextId;
             return (
-              <li key={w.id} className={cn("flex gap-3", !compact && "rounded-xl bg-muted/60 p-3")}>
+              <li key={w.id} className={cn("flex min-w-0 gap-3", !compact && "rounded-xl bg-muted/60 p-3")}>
                 <span
                   className={cn(
                     "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold",

@@ -38,7 +38,7 @@ export async function TrainingTimeline({
   const byEntry = new Map(progress.map((p) => [p.entry_id, p]));
 
   return (
-    <ol className="relative grid gap-3 pl-5 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-0.5 before:bg-border">
+    <ol className="relative grid grid-cols-1 gap-3 pl-5 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-0.5 before:bg-border">
       {logs.map((log) => {
         const skipped = log.status === "cancelled" || log.status === "no_show";
         const done = log.entries.map((e) => ({ e, p: byEntry.get(e.id) })).filter((x) => x.p);
@@ -63,17 +63,17 @@ export async function TrainingTimeline({
           </div>
         );
         return (
-          <li key={log.id} className="relative">
+          <li key={log.id} className="relative min-w-0">
             <span
               className={cn(
                 "absolute top-4 -left-5 size-3 rounded-full border-2 border-background",
                 done.length ? "bg-primary" : "bg-muted-foreground/50",
               )}
             />
-            <Card className="grid gap-2 p-3">
+            <Card className="grid min-w-0 grid-cols-1 gap-2 p-3">
               {sessionHref ? <Link href={sessionHref(log.session_id)}>{head}</Link> : head}
               {done.length ? (
-                <ul className="grid gap-1 text-sm">
+                <ul className="grid grid-cols-1 gap-1 text-sm">
                   {done.map(({ e, p }) => {
                     const ex = exercises.get(e.exercise_id);
                     const kind = ex?.kind ?? "weight_reps";
@@ -88,10 +88,10 @@ export async function TrainingTimeline({
                           ? `${doneSets.length} × ${doneSets[0].reps}`
                           : doneSets.map((s) => s.reps ?? "–").join("/");
                     return (
-                      <li key={e.id} className="flex items-baseline gap-2">
-                        <span className="min-w-0 flex-1 truncate">
-                          {exerciseName(ex, locale)}
-                          {records.has(e.id) ? <Trophy className="ml-1 inline size-3.5 text-amber-500" aria-label={t.training.recordHint} /> : null}
+                      <li key={e.id} className="flex min-w-0 items-baseline gap-2">
+                        <span className="flex min-w-0 flex-1 items-center gap-1">
+                          <span className="truncate">{exerciseName(ex, locale)}</span>
+                          {records.has(e.id) ? <Trophy className="size-3.5 shrink-0 text-amber-500" aria-label={t.training.recordHint} /> : null}
                         </span>
                         <span className="shrink-0 text-xs tabular-nums text-muted-foreground" title={doneSets.map((s) => setText(s, kind, t, locale)).join(", ")}>
                           {shape}

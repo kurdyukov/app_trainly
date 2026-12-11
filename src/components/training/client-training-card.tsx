@@ -27,7 +27,7 @@ export async function ClientTrainingCard({ supabase, clientId }: { supabase: Sup
         </Link>
       }
     >
-      <div className="grid gap-2">
+      <div className="grid grid-cols-1 gap-2">
         {active ? <PlanView data={active} exercises={exercises} nextId={next?.id} compact /> : null}
         <Link
           href={`/t/clients/${clientId}/training`}

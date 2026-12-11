@@ -60,7 +60,7 @@ export type LoggedWorkout = SessionWorkout & {
   entries: (WorkoutEntry & { sets: WorkoutSet[] })[];
 };
 
-/** The client's logged workouts, newest first, with sessions, entries and sets. */
+/** The client's logged workouts of sessions that have started, newest first, with sessions, entries and sets. */
 export async function loadLogs(supabase: Db, clientId: string, limit = 60): Promise<LoggedWorkout[]> {
   const { data: logs } = await supabase.from("session_workouts").select("*").eq("client_id", clientId).limit(1000);
   if (!logs?.length) return [];
@@ -69,6 +69,8 @@ export async function loadLogs(supabase: Db, clientId: string, limit = 60): Prom
   const sessionById = new Map((sessions ?? []).map((s) => [s.id, s]));
   const sorted = logs
     .filter((l) => sessionById.has(l.session_id))
+    // Workouts prepared ahead of a coming session are not history yet.
+    .filter((l) => new Date(sessionById.get(l.session_id)!.starts_at).getTime() <= Date.now())
     .map((l) => ({ ...l, starts_at: sessionById.get(l.session_id)!.starts_at, status: sessionById.get(l.session_id)!.status }))
     .sort((a, b) => b.starts_at.localeCompare(a.starts_at))
     .slice(0, limit);

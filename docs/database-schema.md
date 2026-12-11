@@ -309,3 +309,27 @@ Sessions with neither (older ones, client bookings, permanent sessions) work as 
 
 - `create_client_membership(client, name, session_count, purchased_on, expires_on, price, note)`: sell a membership typed in place, without a template. A price above zero is charged as usual.
 - `book_session(client, starts_at, ends_at, location, notes, price, package_id, membership, paid_method, payment_note)`: books a session all or nothing: optionally creates the new membership (`membership` as JSON), inserts the session, and records a payment when `paid_method` is given (the session price or the new membership's price). The usual overlap, hours and time-off rules apply.
+
+## Training plans, workout log and progress
+
+Migration: [`supabase/migrations/20261217010000_training_plans.sql`](../supabase/migrations/20261217010000_training_plans.sql)
+
+| Table | One row is | Key columns |
+|---|---|---|
+| `exercises` | An exercise in the library | `trainer_id` (empty = built-in, ~80 seeded with names in `name` / `name_cs` / `name_ru`), `muscle_group`, `kind` (weight_reps, reps, time). A trainer adds their own (one name, unique per trainer). |
+| `training_plans` | A client's plan | `client_id`, `name`, `goal`, `is_active`, `started_on`, `ended_on`. One active plan per client; finished plans stay. |
+| `plan_workouts` | A workout of a plan (A, B, C ...) | `plan_id`, `position`, `name`. Sessions go through them in order (the app picks the one after the last logged). |
+| `plan_exercises` | An exercise in a plan workout | `exercise_id`, `position`, `target_sets`, `target_reps`, `target_weight` (kg), `target_seconds`, `note` (cue the client sees) |
+| `session_workouts` | The workout logged in one session (at most one) | `session_id` (unique), `client_id` (must match the session), `plan_workout_id` (empty if deleted or no plan), `name` (kept from the plan workout) |
+| `workout_entries` | An exercise done in that session | `exercise_id`, `position`, targets copied from the plan |
+| `workout_sets` | One set | `set_no`, `weight_kg`, `reps`, `seconds`, `done`. Prefilled sets start as not done; only done sets count. |
+
+View `exercise_progress` (reads with the caller's own rights): per session and exercise, `max_weight`, `reps_at_max`, `max_reps`, `max_seconds`, `volume` (kg × reps), `est_1rm` (Epley: weight × (1 + reps / 30)). Cancelled sessions are left out.
+
+Functions (trainer only, one transaction each):
+
+- `start_session_workout(session, plan_workout)` opens the log of a session. Each set is prefilled from the same set the client did last time for that exercise (else the last set of that time), reps from the plan, else the plan targets. Without a plan workout the log starts empty. Not for cancelled or no-show sessions.
+- `add_workout_exercise(session_workout, exercise)` adds an exercise with 3 sets prefilled the same way.
+- `copy_training_plan(plan, client)` copies a plan with its workouts and exercises as the client's new active plan (their current one is finished).
+
+Who sees what: the trainer reads and changes everything in their workspace. The client reads their own plans, logs and progress (and their trainer's own exercises) and cannot change anything. Exercises of another trainer cannot be used in a plan or log.
